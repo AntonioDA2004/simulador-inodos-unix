@@ -1,0 +1,2497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Niveles de Indirección en Inodos — Sistemas Operativos (UPM - ETSISI)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Math&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            upm: {
+              DEFAULT: '#194178',
+              light: '#25589e',
+              dark: '#102a50',
+              bg: '#f4f7fc',
+              border: '#b4c8e6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .math-font { font-family: 'JetBrains Mono', monospace; }
+    .math-bracket {
+      font-family: 'Noto Sans Math', 'Cambria Math', 'STIX Two Math', 'DejaVu Sans', sans-serif;
+      display: inline-block;
+      font-size: 1.12em;
+      line-height: 1;
+      vertical-align: -0.04em;
+      padding: 0 1px;
+      font-weight: 500;
+    }
+    .svg-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .svg-scroll::-webkit-scrollbar-track { background: transparent; }
+    .svg-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    .svg-node {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      cursor: pointer;
+    }
+    .svg-node:hover {
+      transform: scale(1.03);
+      filter: drop-shadow(0 6px 12px rgba(25, 65, 120, 0.2));
+    }
+    .svg-node.is-selected rect:first-of-type {
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 0 8px rgba(25, 65, 120, 0.35));
+    }
+    .dark .svg-node:hover {
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+    }
+    .svg-fit-mode svg {
+      max-width: 100% !important;
+      width: auto !important;
+      height: auto !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- CABECERA ACADÉMICA -->
+  <header class="bg-[#194178] text-white shadow-md border-b border-blue-900">
+    <div class="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-blue-200 text-[11px] sm:text-xs font-semibold uppercase tracking-wider mb-1">
+          <span>Sistemas Operativos · Tema 4: Sistemas de Ficheros</span>
+        </div>
+        <h1 class="text-lg sm:text-2xl font-bold tracking-tight leading-snug">
+          Calculadora de Niveles de Indirección en Inodos
+        </h1>
+        <p class="text-blue-100 text-xs sm:text-sm mt-0.5">
+          Autor: <span class="font-semibold text-white">Antonio De Angelis</span> — UPM · ETSISI
+        </p>
+      </div>
+
+      <div class="flex items-stretch gap-2 w-full sm:w-auto shrink-0">
+        <button id="btnExerciseMode" type="button" class="flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+          <span id="btnExerciseModeLabel">Modo Ejercicio</span>
+        </button>
+        <button id="btnCopySummary" type="button" class="flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/20 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+          <span>Copiar<span class="hidden lg:inline"> resultado</span></span>
+        </button>
+        <button id="btnDownloadTxt" type="button" class="flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/20 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          <span>Descargar<span class="hidden lg:inline"> resultado</span></span>
+        </button>
+        <button id="btnTheme" type="button" aria-label="Cambiar tema" class="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer shrink-0">
+          <svg id="iconSun" class="w-4 h-4 sm:w-5 sm:h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          <svg id="iconMoon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-[1920px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-1 space-y-4 sm:space-y-6">
+
+    <!-- NOTIFICACIÓN FLOTANTE (SIN ALERT) -->
+    <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 z-50 hidden transform transition-all duration-200 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-center sm:justify-start gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toastMsg">Listo</span>
+    </div>
+
+    <!-- BARRA DE EJEMPLOS DEL PDF (PRESETS DE 1 CLIC) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+      <div class="mb-3">
+        <h2 class="text-sm font-bold text-[#194178] dark:text-blue-400 uppercase tracking-wide">Ejemplos del documento (1 clic)</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Carga al instante cualquiera de los casos resueltos en el PDF o prueba el desbordamiento EFBIG.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 auto-rows-fr gap-2">
+        <button type="button" onclick="applyPreset('ex1')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+          <span>1. Ejemplo 1 PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="whitespace-nowrap">161 KB</span>, <span class="math-font whitespace-nowrap">M = 1</span>)</span>
+        </button>
+        <button type="button" onclick="applyPreset('ex2')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+          <span>2. Ejemplo 2 PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">T_disco = 8 GB</span>)</span>
+        </button>
+        <button type="button" onclick="applyPreset('m3')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+          <span>3. Caso <span class="math-font whitespace-nowrap">M = 3</span> PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">n_B = 135</span>, <span class="math-font whitespace-nowrap">P_I = 10</span>)</span>
+        </button>
+        <button type="button" onclick="applyPreset('m4')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+          <span>4. Caso <span class="math-font whitespace-nowrap">M = 4</span> PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">n_B = 1150</span>, <span class="math-font whitespace-nowrap">P_I = 10</span>)</span>
+        </button>
+        <button type="button" onclick="applyPreset('m5')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+          <span>5. Prueba <span class="math-font whitespace-nowrap">M = 5</span><span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">P_I = 1024</span>)</span>
+        </button>
+        <button type="button" onclick="applyPreset('efbig')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 dark:bg-red-950/50 dark:hover:bg-red-900/50 dark:text-red-300 dark:border-red-800 transition cursor-pointer leading-snug">
+          <span>6. Caso Error EFBIG<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">n_B = 2000</span>)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PANEL MODO EJERCICIO PRÁCTICO (OCULTO POR DEFECTO) -->
+    <section id="exercisePanel" class="hidden rounded-2xl border-2 border-amber-400/80 dark:border-amber-500/60 bg-amber-50/80 dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-amber-200/80 dark:border-slate-800 pb-3.5">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950">Modo Práctica Guiada</span>
+            <span id="exerciseTag" class="text-xs font-semibold text-amber-900 dark:text-amber-300 math-font">Ejercicio #1</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Resuelve el problema con los parámetros cargados en el panel</h2>
+          <p id="exercisePromptText" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btnNewExercise" type="button" class="px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <span>Nuevo aleatorio</span>
+          </button>
+          <button id="btnUnlockNextHint" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+            <span id="btnUnlockNextHintLabel">Desbloquear pista (0/4)</span>
+          </button>
+          <button id="btnToggleExerciseDiagram" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+            <span id="btnToggleExerciseDiagramLabel">Mostrar diagrama</span>
+          </button>
+          <button id="btnRevealAllExercise" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+            Ver solución completa
+          </button>
+          <button id="btnExitExercise" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+            Salir
+          </button>
+        </div>
+      </div>
+
+      <!-- AUTOEVALUACIÓN RÁPIDA DEL ALUMNO -->
+      <div class="rounded-xl bg-white dark:bg-slate-800/80 border border-amber-200 dark:border-slate-700 p-3.5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Comprueba tus cálculos antes de mirar las pistas</span>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer select-none">
+            <input id="chkGuessEfbig" type="checkbox" class="rounded border-slate-300 text-red-600 focus:ring-red-500" />
+            <span>Produce error <code class="font-mono font-bold">EFBIG</code> (excede capacidad)</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+          <div>
+            <label for="guessNb" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 math-font mb-1">n_B (bloques)</label>
+            <input id="guessNb" type="text" inputmode="numeric" placeholder="Ej. 41" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          </div>
+          <div>
+            <label for="guessMinM" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 math-font mb-1">mín(M)</label>
+            <input id="guessMinM" type="text" inputmode="numeric" placeholder="Ej. 1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          </div>
+          <div>
+            <label for="guessBind" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 math-font mb-1">B_índices</label>
+            <input id="guessBind" type="text" inputmode="numeric" placeholder="Ej. 1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          </div>
+          <div>
+            <label for="guessPused" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 math-font mb-1">P_usados</label>
+            <input id="guessPused" type="text" inputmode="numeric" placeholder="Ej. 42" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          </div>
+          <button id="btnCheckExercise" type="button" class="col-span-2 sm:col-span-1 h-[38px] px-3 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Comprobar
+          </button>
+        </div>
+
+        <div id="exerciseFeedback" class="hidden text-xs rounded-xl px-3 py-2.5 font-medium"></div>
+      </div>
+    </section>
+
+    <!-- GRID PRINCIPAL: ENTRADAS + RESULTADOS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+
+      <!-- PANEL DE ENTRADAS (5 COLS / 4 EN 2XL) -->
+      <section class="lg:col-span-5 2xl:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-5">
+        <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">1. Parámetros del Sistema y Fichero</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Modifica cualquier campo para recalcular las ecuaciones y redibujar el inodo.</p>
+        </div>
+
+        <!-- MODO DE ENTRADA DEL FICHERO: T_f o n_B -->
+        <div class="space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Tamaño del fichero</label>
+            <div class="w-full sm:w-auto grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+              <button type="button" id="tabFileSize" onclick="setFileMode('size')" class="px-2.5 py-1.5 sm:py-1 rounded-lg font-medium bg-white dark:bg-slate-700 text-[#194178] dark:text-white shadow-sm cursor-pointer text-center">Tamaño (<span class="math-font">T_f</span>)</button>
+              <button type="button" id="tabFileBlocks" onclick="setFileMode('blocks')" class="px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 cursor-pointer text-center">Bloques (<span class="math-font">n_B</span>)</button>
+            </div>
+          </div>
+
+          <div id="inputFileSizeGroup" class="grid grid-cols-12 gap-2">
+            <input type="text" inputmode="decimal" id="tfValue" value="161" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <div class="relative col-span-5 sm:col-span-4">
+              <select id="tfUnit" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+                <option value="1">Bytes (B)</option>
+                <option value="1024" selected>KB (2^10 B)</option>
+                <option value="1048576">MB (2^20 B)</option>
+                <option value="1073741824">GB (2^30 B)</option>
+                <option value="1099511627776">TB (2^40 B)</option>
+                <option value="1125899906842624">PB (2^50 B)</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+          </div>
+
+          <div id="inputFileBlocksGroup" class="hidden">
+            <div class="relative">
+              <input type="text" inputmode="numeric" id="nbDirectValue" value="41" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-20 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+              <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 pointer-events-none">bloques</span>
+            </div>
+          </div>
+          <p id="errFile" class="hidden text-[11px] font-medium text-red-600 dark:text-red-400"></p>
+        </div>
+
+        <!-- TAMAÑO DE BLOQUE -->
+        <div class="space-y-1.5">
+          <label for="tBlockValue" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Tamaño de bloque (<span class="math-font normal-case">T_bloque</span>)
+          </label>
+          <div class="grid grid-cols-12 gap-2">
+            <input type="text" inputmode="decimal" id="tBlockValue" value="4" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <div class="relative col-span-5 sm:col-span-4">
+              <select id="tBlockUnit" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+                <option value="1">Bytes (B)</option>
+                <option value="1024" selected>KB (2^10 B)</option>
+                <option value="1048576">MB (2^20 B)</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+          </div>
+          <p id="errTBlock" class="hidden text-[11px] font-medium text-red-600 dark:text-red-400"></p>
+        </div>
+
+        <!-- MODO DE CÁLCULO DE PUNTEROS POR BLOQUE (P_I) -->
+        <div class="space-y-2 pt-1">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 shrink-0">Punteros/bloque (<span class="math-font normal-case">P_I</span>)</label>
+            <div class="w-full sm:w-auto flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[11px] sm:text-xs">
+              <button type="button" id="tabPtrDirectPI" onclick="setPtrMode('directPI')" class="flex-auto sm:flex-initial px-2.5 py-1.5 sm:py-1 rounded-lg font-medium bg-white dark:bg-slate-700 text-[#194178] dark:text-white shadow-sm cursor-pointer text-center whitespace-nowrap"><span class="math-font">P_I</span> directo</button>
+              <button type="button" id="tabPtrPointer" onclick="setPtrMode('pointer')" class="flex-auto sm:flex-initial px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 cursor-pointer text-center whitespace-nowrap"><span class="math-font">T_puntero</span></button>
+              <button type="button" id="tabPtrDisk" onclick="setPtrMode('disk')" class="flex-auto sm:flex-initial px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 cursor-pointer text-center whitespace-nowrap"><span class="math-font">T_disco</span></button>
+            </div>
+          </div>
+
+          <div id="inputPtrDirectPIGroup">
+            <div class="relative">
+              <input type="text" inputmode="numeric" id="piDirectValue" value="1024" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-24 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+              <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 pointer-events-none">ptr/bloque</span>
+            </div>
+          </div>
+
+          <div id="inputPtrPointerGroup" class="hidden">
+            <div class="relative">
+              <input type="text" inputmode="numeric" id="tPtrValue" value="4" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-16 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+              <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 pointer-events-none">Bytes</span>
+            </div>
+          </div>
+
+          <div id="inputPtrDiskGroup" class="hidden grid grid-cols-12 gap-2">
+            <input type="text" inputmode="decimal" id="tDiskValue" value="8" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <div class="relative col-span-5 sm:col-span-4">
+              <select id="tDiskUnit" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+                <option value="1048576">MB (2^20 B)</option>
+                <option value="1073741824" selected>GB (2^30 B)</option>
+                <option value="1099511627776">TB (2^40 B)</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+          </div>
+          <p id="errPtr" class="hidden text-[11px] font-medium text-red-600 dark:text-red-400"></p>
+        </div>
+
+        <!-- ESTRUCTURA DEL INODO: P_D y M_max -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+          <div class="sm:col-span-5 space-y-1.5">
+            <label for="pdValue" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Punteros directos (<span class="math-font normal-case">P_D</span>)
+            </label>
+            <input type="text" inputmode="numeric" id="pdValue" value="12" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <p id="errPd" class="hidden text-[11px] font-medium text-red-600 dark:text-red-400"></p>
+          </div>
+
+          <div class="sm:col-span-7 space-y-1.5">
+            <label for="mMaxValue" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Niveles inodo (<span class="math-font normal-case">M_max</span>)
+            </label>
+            <div class="relative">
+              <select id="mMaxValue" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-sm font-mono text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+                <option value="1">1 (Solo simple)</option>
+                <option value="2">2 (Hasta doble)</option>
+                <option value="3" selected>3 (Hasta triple — UNIX)</option>
+                <option value="4">4 (Hasta cuádruple)</option>
+                <option value="5">5 (Hasta quíntuple)</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAPACIDAD MÁXIMA DEL INODO (T_f_max) -->
+        <div class="rounded-xl bg-[#f4f7fc] dark:bg-slate-800/80 border border-[#b4c8e6] dark:border-slate-700 p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#194178] dark:text-blue-300">
+                Tamaño máximo direccionable (<span class="math-font normal-case">T_f_max</span>)
+              </div>
+              <div id="maxFileSizeDisplay" class="text-base sm:text-lg font-bold text-[#194178] dark:text-blue-400 math-font mt-0.5">
+                4,0039 TB
+              </div>
+              <div id="maxFileBlocksDisplay" class="text-[11px] text-slate-500 dark:text-slate-400 math-font mt-0.5">
+                B_datos,max = 1.074.791.436 bloques (4.402.345.721.856 B)
+              </div>
+            </div>
+            <button type="button" id="btnApplyMaxFile" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 dark:bg-slate-900 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-600 shadow-xs transition cursor-pointer">
+              Usar máximo
+            </button>
+          </div>
+          <div id="maxFileBreakdown" class="text-[11px] text-slate-600 dark:text-slate-300 math-font border-t border-[#b4c8e6]/60 dark:border-slate-700 pt-2">
+            (12 + 1024¹ + 1024² + 1024³) × 4 KB
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL DE KPI Y DESGLOSE MATEMÁTICO (7 COLS / 8 EN 2XL) -->
+      <section class="lg:col-span-7 2xl:col-span-8 flex flex-col gap-4 sm:gap-5 min-w-0">
+
+        <!-- ALERTA EFBIG -->
+        <div id="efbigAlert" class="hidden rounded-2xl border-2 border-red-500 bg-red-50 dark:bg-red-950/60 p-4 text-red-900 dark:text-red-200 shadow-sm">
+          <div class="flex items-start gap-3">
+            <div class="p-2 rounded-xl bg-red-500 text-white shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">
+                ERROR DEL SISTEMA OPERATIVO: EFBIG (File too large)
+              </h3>
+              <p id="efbigDetail" class="text-xs sm:text-sm mt-1 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TARJETAS KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm min-w-0">
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 leading-tight">
+              <div>Bloques de datos</div>
+              <div class="math-font text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">(n_B)</div>
+            </div>
+            <div id="kpiNb" class="text-lg sm:text-2xl font-bold text-[#194178] dark:text-blue-400 math-font mt-1.5 truncate">41</div>
+            <div id="kpiNbSub" class="text-[11px] text-slate-400 mt-0.5 truncate">de 1.074.791.436 máx</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm min-w-0">
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 leading-tight">
+              <div>Nivel mínimo</div>
+              <div class="math-font text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">(mín(M))</div>
+            </div>
+            <div id="kpiMinM" class="text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 math-font mt-1.5 truncate">1</div>
+            <div id="kpiMinMApprox" class="text-[11px] text-slate-400 mt-0.5 truncate">Aprox. grandes: 1</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm min-w-0">
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 leading-tight">
+              <div>Bloques índices</div>
+              <div class="math-font text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">(B_índices)</div>
+            </div>
+            <div id="kpiBind" class="text-lg sm:text-2xl font-bold text-indigo-600 dark:text-indigo-400 math-font mt-1.5 truncate">1</div>
+            <div id="kpiBindSub" class="text-[11px] text-slate-400 mt-0.5 truncate"><span class="math-font">P_I</span> = 1024 ptr/bloque</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm min-w-0">
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 leading-tight">
+              <div>Punteros usados</div>
+              <div class="math-font text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">(P_usados)</div>
+            </div>
+            <div id="kpiPused" class="text-lg sm:text-2xl font-bold text-amber-600 dark:text-amber-400 math-font mt-1.5 truncate">42</div>
+            <div id="kpiPfree" class="text-[11px] text-slate-400 mt-0.5 truncate">Sobran: 995 en índices</div>
+          </div>
+        </div>
+
+        <!-- DESARROLLO PASO A PASO -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">2. Desarrollo Matemático Paso a Paso</h2>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-[#f4f7fc] dark:bg-slate-800 text-[#194178] dark:text-blue-300 font-medium border border-[#b4c8e6] dark:border-slate-700">Fórmulas exactas</span>
+          </div>
+
+          <div id="mathStepsContainer" class="space-y-3 text-xs sm:text-sm"></div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- DIAGRAMA VISUAL INTERACTIVO (SVG) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">3. Diagrama Estructural de Indirección y Ocupación</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Despliegue dinámico por niveles (<span class="math-font">k = m … 1</span>): toca o pasa el cursor sobre cualquier bloque para ver su detalle.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> Ocupado</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Parcial (<span class="math-font">M</span>)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-300 dark:bg-slate-700 inline-block"></span> Libre</span>
+          </div>
+          <button id="btnToggleSvgFit" type="button" class="px-3 py-1.5 rounded-xl bg-[#f4f7fc] hover:bg-[#e4ecf9] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-700 font-medium transition cursor-pointer">
+            Ajustar a pantalla
+          </button>
+        </div>
+      </div>
+
+      <div id="svgContainer" class="svg-scroll overflow-x-auto rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3 sm:p-4">
+        <div id="svgInnerWrap" class="min-w-full w-fit flex justify-center">
+          <svg id="inodeSvg" class="block shrink-0" viewBox="0 0 980 420" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <!-- INSPECTOR TÁCTIL PARA MÓVIL Y ESCRITORIO -->
+      <div id="svgNodeInspector" class="rounded-xl bg-[#f4f7fc] dark:bg-slate-800/80 border border-[#b4c8e6] dark:border-slate-700 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4 text-[#194178] dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span id="svgInspectorText">Pasa el cursor o toca cualquier bloque o ranura del diagrama para ver sus cifras exactas.</span>
+      </div>
+    </section>
+
+    <!-- TUTOR IA DE SISTEMAS OPERATIVOS (GEMINI) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">4. Tutor IA de Inodos (Gemini)</h2>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-semibold">Asistente S.O.</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Pregunta dudas sobre las fórmulas, punteros sobrantes o pide una explicación guiada del caso actual.
+          </p>
+        </div>
+
+        <button id="btnToggleApiKeyBox" type="button" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition cursor-pointer">
+          API Key opcional (uso local)
+        </button>
+      </div>
+
+      <!-- CONFIGURACIÓN OPCIONAL PARA USO DESCARGADO LOCAL -->
+      <div id="customApiKeyBox" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2">
+        <p class="text-slate-600 dark:text-slate-300">
+          En esta plataforma funciona automáticamente sin configurar nada. Si descargas este archivo <code class="font-mono">index.html</code> y lo abres localmente en tu ordenador, puedes pegar aquí tu clave gratuita de <span class="font-semibold">Google AI Studio</span>:
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="customGeminiKey" type="password" placeholder="AIzaSy... (opcional, solo para uso local fuera de Canvas)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          <button id="btnSaveCustomKey" type="button" class="px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white font-semibold transition cursor-pointer shrink-0">
+            Guardar clave
+          </button>
+        </div>
+      </div>
+
+      <!-- PREGUNTAS RÁPIDAS SUGERIDAS -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="ai-quick-prompt px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer">
+          ¿Cómo empiezo a resolver este ejercicio paso a paso?
+        </button>
+        <button type="button" class="ai-quick-prompt px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer">
+          ¿Por qué se resta M en la fórmula de P_sobran?
+        </button>
+        <button type="button" class="ai-quick-prompt px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer">
+          Diferencia entre mín(M) exacto y aproximado
+        </button>
+      </div>
+
+      <!-- HISTORIAL DE CONVERSACIÓN -->
+      <div id="aiChatMessages" class="space-y-3 min-h-[340px] max-h-[560px] overflow-y-auto rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 text-xs sm:text-sm">
+        <div class="flex items-start gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-[#194178] text-white flex items-center justify-center font-bold text-xs shrink-0">IA</div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-slate-700 dark:text-slate-200 leading-relaxed">
+            ¡Hola! Soy tu tutor de <strong>Sistemas Operativos</strong>. Veo en tiempo real los parámetros del inodo que tienes configurados arriba. Pregúntame cualquier duda teórica o pídeme una pista si estás resolviendo un ejercicio aleatorio.
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULARIO DE PREGUNTA -->
+      <form id="aiChatForm" class="flex flex-col sm:flex-row gap-2">
+        <input id="aiUserPrompt" type="text" placeholder="Escribe tu duda aquí (ej. ¿Por qué el nivel M=2 absorbe P_I² bloques?)..." class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+        <button id="btnSendAiPrompt" type="submit" class="px-4 py-2.5 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer shrink-0">
+          <span>Preguntar a Gemini</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+        </button>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 mt-8">
+    <div class="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div>
+        <strong class="text-slate-700 dark:text-slate-200">Antonio De Angelis</strong> — Universidad Politécnica de Madrid (UPM · ETSISI)
+      </div>
+      <div>
+        Sistemas Operativos · Cálculo de niveles de indirección, bloques de índices y punteros
+      </div>
+    </div>
+  </footer>
+
+  <!-- LÓGICA DE CÁLCULO Y RENDERIZADO -->
+  <script>
+    const state = {
+      fileMode: 'size',   // 'size' | 'blocks'
+      ptrMode: 'directPI', // 'directPI' | 'pointer' | 'disk'
+      exerciseMode: false,
+      exerciseCount: 0,
+      revealedSteps: 0,    // 0..4 (4 = solución completa revelada)
+      totalStepsCount: 4,
+      diagramRevealedInExercise: false,
+      customApiKey: ''
+    };
+
+    const el = {
+      tfValue: document.getElementById('tfValue'),
+      tfUnit: document.getElementById('tfUnit'),
+      nbDirectValue: document.getElementById('nbDirectValue'),
+      tBlockValue: document.getElementById('tBlockValue'),
+      tBlockUnit: document.getElementById('tBlockUnit'),
+      tPtrValue: document.getElementById('tPtrValue'),
+      tDiskValue: document.getElementById('tDiskValue'),
+      tDiskUnit: document.getElementById('tDiskUnit'),
+      piDirectValue: document.getElementById('piDirectValue'),
+      pdValue: document.getElementById('pdValue'),
+      mMaxValue: document.getElementById('mMaxValue'),
+
+      errFile: document.getElementById('errFile'),
+      errTBlock: document.getElementById('errTBlock'),
+      errPtr: document.getElementById('errPtr'),
+      errPd: document.getElementById('errPd'),
+
+      tabFileSize: document.getElementById('tabFileSize'),
+      tabFileBlocks: document.getElementById('tabFileBlocks'),
+      inputFileSizeGroup: document.getElementById('inputFileSizeGroup'),
+      inputFileBlocksGroup: document.getElementById('inputFileBlocksGroup'),
+
+      tabPtrPointer: document.getElementById('tabPtrPointer'),
+      tabPtrDisk: document.getElementById('tabPtrDisk'),
+      tabPtrDirectPI: document.getElementById('tabPtrDirectPI'),
+      inputPtrPointerGroup: document.getElementById('inputPtrPointerGroup'),
+      inputPtrDiskGroup: document.getElementById('inputPtrDiskGroup'),
+      inputPtrDirectPIGroup: document.getElementById('inputPtrDirectPIGroup'),
+
+      efbigAlert: document.getElementById('efbigAlert'),
+      efbigDetail: document.getElementById('efbigDetail'),
+
+      kpiNb: document.getElementById('kpiNb'),
+      kpiNbSub: document.getElementById('kpiNbSub'),
+      kpiMinM: document.getElementById('kpiMinM'),
+      kpiMinMApprox: document.getElementById('kpiMinMApprox'),
+      kpiBind: document.getElementById('kpiBind'),
+      kpiBindSub: document.getElementById('kpiBindSub'),
+      kpiPused: document.getElementById('kpiPused'),
+      kpiPfree: document.getElementById('kpiPfree'),
+
+      maxFileSizeDisplay: document.getElementById('maxFileSizeDisplay'),
+      maxFileBlocksDisplay: document.getElementById('maxFileBlocksDisplay'),
+      maxFileBreakdown: document.getElementById('maxFileBreakdown'),
+
+      mathStepsContainer: document.getElementById('mathStepsContainer'),
+      inodeSvg: document.getElementById('inodeSvg'),
+    };
+
+    function fmtInt(n) {
+      if (!Number.isFinite(n)) return '∞';
+      return Math.round(n).toLocaleString('es-ES');
+    }
+
+    // Formateo compacto para el diagrama SVG (evita desbordamientos en m >= 5 o P_I grandes)
+    function formatCompact(n, mode = 'text') {
+      if (!Number.isFinite(n)) return '∞';
+      const abs = Math.abs(n);
+      if (abs < 1e6) {
+        return Math.round(n).toLocaleString('es-ES');
+      }
+      if (abs >= 1e12) {
+        const exp = Math.floor(Math.log10(abs));
+        const mantissa = (n / Math.pow(10, exp)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (mode === 'svg') {
+          return `${mantissa}×10<tspan baseline-shift="super" font-size="8.5">${exp}</tspan>`;
+        }
+        if (mode === 'html') {
+          return `${mantissa}×10<sup>${exp}</sup>`;
+        }
+        return `${mantissa}×10^${exp}`;
+      }
+      if (abs >= 1e9) {
+        return `${(n / 1e9).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} B`;
+      }
+      return `${(n / 1e6).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`;
+    }
+
+    function fmtDec(n, dec = 4) {
+      if (!Number.isFinite(n)) return '∞';
+      return n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: dec });
+    }
+
+    function fmtBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+      if (bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'];
+      let idx = 0;
+      let val = bytes;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx++;
+      }
+      return `${fmtDec(val, 4)} ${units[idx]}`;
+    }
+
+    function plural(n, singular, pluralWord) {
+      return n === 1 ? singular : pluralWord;
+    }
+
+    // Validador estricto de entradas numéricas (admite coma o punto decimal donde corresponda)
+    function validateNumericField(inputEl, errEl, { allowDecimal = false, min = 0, strictPositive = false, fallback = 1 } = {}) {
+      const raw = String(inputEl.value ?? '').trim();
+      let errorMsg = '';
+
+      if (raw === '') {
+        errorMsg = 'Introduce un valor numérico.';
+      } else if (raw.startsWith('-')) {
+        errorMsg = 'No se permiten números negativos.';
+      } else if (!allowDecimal && /[.,]/.test(raw)) {
+        errorMsg = 'Este parámetro debe ser un número entero (sin decimales).';
+      } else {
+        const pattern = allowDecimal ? /^(\d+([.,]\d*)?|[.,]\d+)$/ : /^\d+$/;
+        if (!pattern.test(raw)) {
+          errorMsg = allowDecimal
+            ? 'Formato no válido: usa solo dígitos y coma o punto decimal.'
+            : 'Formato no válido: usa solo dígitos enteros sin letras ni símbolos.';
+        } else {
+          let normalized = raw.replace(',', '.');
+          if (normalized.startsWith('.')) normalized = '0' + normalized;
+          if (normalized.endsWith('.')) normalized = normalized.slice(0, -1);
+
+          const parsed = parseFloat(normalized);
+          if (!Number.isFinite(parsed)) {
+            errorMsg = 'Número fuera de rango.';
+          } else if (strictPositive && parsed <= 0) {
+            errorMsg = 'El valor debe ser mayor que 0.';
+          } else if (parsed < min) {
+            errorMsg = `El valor mínimo permitido es ${min}.`;
+          } else {
+            setFieldErrorState(inputEl, errEl, '');
+            return parsed;
+          }
+        }
+      }
+
+      setFieldErrorState(inputEl, errEl, errorMsg);
+      return fallback;
+    }
+
+    function setFieldErrorState(inputEl, errEl, msg) {
+      const invalidClasses = ['border-red-500', 'dark:border-red-500', 'ring-2', 'ring-red-500/25', 'focus:ring-red-500'];
+      const validClasses = ['border-slate-300', 'dark:border-slate-700', 'focus:ring-[#194178]'];
+
+      if (msg) {
+        inputEl.classList.remove(...validClasses);
+        inputEl.classList.add(...invalidClasses);
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+        }
+      } else {
+        inputEl.classList.remove(...invalidClasses);
+        inputEl.classList.add(...validClasses);
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function styleMathBrackets(html) {
+      return html.replace(/([⌈⌉⌊⌋])/g, '<span class="math-bracket">$1</span>');
+    }
+
+    function setFileMode(mode) {
+      state.fileMode = mode;
+      const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-[#194178]', 'dark:text-white', 'shadow-sm'];
+      const inactiveCls = ['text-slate-600', 'dark:text-slate-300'];
+
+      if (mode === 'size') {
+        el.inputFileSizeGroup.classList.remove('hidden');
+        el.inputFileBlocksGroup.classList.add('hidden');
+        el.tabFileSize.classList.add(...activeCls);
+        el.tabFileSize.classList.remove(...inactiveCls);
+        el.tabFileBlocks.classList.remove(...activeCls);
+        el.tabFileBlocks.classList.add(...inactiveCls);
+      } else {
+        el.inputFileSizeGroup.classList.add('hidden');
+        el.inputFileBlocksGroup.classList.remove('hidden');
+        el.tabFileBlocks.classList.add(...activeCls);
+        el.tabFileBlocks.classList.remove(...inactiveCls);
+        el.tabFileSize.classList.remove(...activeCls);
+        el.tabFileSize.classList.add(...inactiveCls);
+      }
+      recalculate();
+    }
+
+    function setPtrMode(mode) {
+      state.ptrMode = mode;
+      const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-[#194178]', 'dark:text-white', 'shadow-sm'];
+      const inactiveCls = ['text-slate-600', 'dark:text-slate-300'];
+
+      const map = {
+        pointer: { tab: el.tabPtrPointer, group: el.inputPtrPointerGroup },
+        disk: { tab: el.tabPtrDisk, group: el.inputPtrDiskGroup },
+        directPI: { tab: el.tabPtrDirectPI, group: el.inputPtrDirectPIGroup }
+      };
+
+      Object.entries(map).forEach(([k, item]) => {
+        if (k === mode) {
+          item.group.classList.remove('hidden');
+          item.tab.classList.add(...activeCls);
+          item.tab.classList.remove(...inactiveCls);
+        } else {
+          item.group.classList.add('hidden');
+          item.tab.classList.remove(...activeCls);
+          item.tab.classList.add(...inactiveCls);
+        }
+      });
+      recalculate();
+    }
+
+    function applyPreset(key) {
+      if (state.exerciseMode) {
+        exitExerciseMode(false);
+      }
+      if (key === 'ex1') {
+        setFileMode('size');
+        setPtrMode('pointer');
+        el.tfValue.value = 161;
+        el.tfUnit.value = 1024;
+        el.tBlockValue.value = 4;
+        el.tBlockUnit.value = 1024;
+        el.tPtrValue.value = 4;
+        el.pdValue.value = 12;
+        el.mMaxValue.value = 3;
+      } else if (key === 'ex2') {
+        setFileMode('size');
+        setPtrMode('disk');
+        el.tfValue.value = 1000;
+        el.tfUnit.value = 1024;
+        el.tBlockValue.value = 4;
+        el.tBlockUnit.value = 1024;
+        el.tDiskValue.value = 8;
+        el.tDiskUnit.value = 1073741824;
+        el.pdValue.value = 12;
+        el.mMaxValue.value = 3;
+      } else if (key === 'm3') {
+        setFileMode('blocks');
+        setPtrMode('directPI');
+        el.nbDirectValue.value = 135;
+        el.tBlockValue.value = 4;
+        el.tBlockUnit.value = 1024;
+        el.piDirectValue.value = 10;
+        el.pdValue.value = 5;
+        el.mMaxValue.value = 3;
+      } else if (key === 'm4') {
+        setFileMode('blocks');
+        setPtrMode('directPI');
+        el.nbDirectValue.value = 1150;
+        el.tBlockValue.value = 4;
+        el.tBlockUnit.value = 1024;
+        el.piDirectValue.value = 10;
+        el.pdValue.value = 5;
+        el.mMaxValue.value = 4;
+      } else if (key === 'm5') {
+        setFileMode('size');
+        setPtrMode('pointer');
+        el.tfValue.value = 10;
+        el.tfUnit.value = 1125899906842624; // 10 PB
+        el.tBlockValue.value = 4;
+        el.tBlockUnit.value = 1024;
+        el.tPtrValue.value = 4;
+        el.pdValue.value = 12;
+        el.mMaxValue.value = 5;
+      } else if (key === 'efbig') {
+        setFileMode('blocks');
+        setPtrMode('directPI');
+        el.nbDirectValue.value = 2000;
+        el.tBlockValue.value = 4;
+        el.tBlockUnit.value = 1024;
+        el.piDirectValue.value = 10;
+        el.pdValue.value = 5;
+        el.mMaxValue.value = 3;
+      }
+      recalculate();
+      showToast('Ejemplo cargado correctamente');
+    }
+
+    function computeInodeMetrics() {
+      // Limpiar estados de error de pestañas ocultas antes de validar las activas
+      [el.tfValue, el.nbDirectValue, el.tPtrValue, el.tDiskValue, el.piDirectValue].forEach(inp => {
+        setFieldErrorState(inp, null, '');
+      });
+
+      const rawTBlock = validateNumericField(el.tBlockValue, el.errTBlock, {
+        allowDecimal: true,
+        strictPositive: true,
+        fallback: 4
+      });
+      const tBlock = Math.max(1, rawTBlock * (parseFloat(el.tBlockUnit.value) || 1));
+
+      const PD = validateNumericField(el.pdValue, el.errPd, {
+        allowDecimal: false,
+        min: 0,
+        fallback: 0
+      });
+      const Mmax = Math.max(1, Math.min(5, parseInt(el.mMaxValue.value, 10) || 3));
+
+      let PI = 1;
+      let tPtr = 4;
+      let tDisk = 0;
+      let NblocksDisk = 0;
+      let bitsPerPtr = 0;
+
+      if (state.ptrMode === 'pointer') {
+        tPtr = validateNumericField(el.tPtrValue, el.errPtr, {
+          allowDecimal: false,
+          min: 1,
+          fallback: 4
+        });
+        PI = Math.max(1, Math.floor(tBlock / tPtr));
+      } else if (state.ptrMode === 'disk') {
+        const rawTDisk = validateNumericField(el.tDiskValue, el.errPtr, {
+          allowDecimal: true,
+          strictPositive: true,
+          fallback: 8
+        });
+        tDisk = Math.max(tBlock, rawTDisk * (parseFloat(el.tDiskUnit.value) || 1));
+        NblocksDisk = Math.max(1, Math.floor(tDisk / tBlock));
+        bitsPerPtr = Math.max(1, Math.ceil(Math.log2(NblocksDisk)));
+        tPtr = Math.max(1, Math.ceil(bitsPerPtr / 8));
+        PI = Math.max(1, Math.floor(tBlock / tPtr));
+      } else {
+        PI = validateNumericField(el.piDirectValue, el.errPtr, {
+          allowDecimal: false,
+          min: 1,
+          fallback: 10
+        });
+      }
+
+      let nB = 0;
+      let Tf = 0;
+      if (state.fileMode === 'size') {
+        const rawTf = validateNumericField(el.tfValue, el.errFile, {
+          allowDecimal: true,
+          min: 0,
+          fallback: 0
+        });
+        Tf = rawTf * (parseFloat(el.tfUnit.value) || 1);
+        nB = Tf === 0 ? 0 : Math.ceil(Tf / tBlock);
+      } else {
+        nB = validateNumericField(el.nbDirectValue, el.errFile, {
+          allowDecimal: false,
+          min: 0,
+          fallback: 0
+        });
+        Tf = nB * tBlock;
+      }
+
+      // Capacidad máxima del inodo: B_datos = sum_{m=1}^{Mmax} P_I^m + P_D
+      let indirectCap = 0;
+      for (let m = 1; m <= Mmax; m++) {
+        indirectCap += Math.pow(PI, m);
+      }
+      const BdatosMax = PD + indirectCap;
+      const TfMax = BdatosMax * tBlock;
+
+      // Cálculo de mín(M) exacto y aproximado
+      let minM = 0;
+      let minMApprox = 0;
+      let exactLogArg = 0;
+      let exactLogVal = 0;
+      let approxLogVal = 0;
+
+      if (nB > PD) {
+        if (PI === 1) {
+          minM = nB - PD;
+          minMApprox = nB;
+        } else {
+          exactLogArg = (nB - PD) * (PI - 1) + PI;
+          exactLogVal = Math.log(exactLogArg) / Math.log(PI) - 1;
+          minM = Math.max(1, Math.ceil(exactLogVal - 1e-12));
+
+          approxLogVal = Math.log(nB) / Math.log(PI);
+          minMApprox = Math.max(1, Math.ceil(approxLogVal - 1e-12));
+        }
+      }
+
+      const isEfbig = nB > BdatosMax || minM > Mmax;
+
+      // Bloques de índices y punteros realmente utilizados / sobrantes
+      let absorbedBlocks = 0;
+      let prevIndexBlocks = 0;
+      let R = 0;
+      const lastLevelFloors = [];
+      let lastLevelIndexBlocks = 0;
+      let Bindices = 0;
+      let Pused = 0;
+      let Psobran = 0;
+
+      if (!isEfbig) {
+        if (nB <= PD) {
+          Bindices = 0;
+          Pused = nB;
+          Psobran = 0;
+        } else {
+          for (let m = 1; m <= minM - 1; m++) {
+            absorbedBlocks += Math.pow(PI, m);
+            for (let j = 0; j <= m - 1; j++) {
+              prevIndexBlocks += Math.pow(PI, j);
+            }
+          }
+          R = (nB - PD) - absorbedBlocks;
+          for (let k = 1; k <= minM; k++) {
+            const blocksAtK = Math.ceil(R / Math.pow(PI, k));
+            lastLevelFloors.push({ k, blocks: blocksAtK });
+            lastLevelIndexBlocks += blocksAtK;
+          }
+          Bindices = prevIndexBlocks + lastLevelIndexBlocks;
+          Pused = nB + Bindices;
+          Psobran = (Bindices * PI) - (nB - PD + Bindices - minM);
+        }
+      }
+
+      return {
+        Tf, tBlock, tPtr, tDisk, NblocksDisk, bitsPerPtr,
+        PD, PI, Mmax, nB, BdatosMax, TfMax,
+        exactLogArg, exactLogVal, approxLogVal,
+        minM, minMApprox, isEfbig,
+        absorbedBlocks, prevIndexBlocks, R,
+        lastLevelFloors, lastLevelIndexBlocks,
+        Bindices, Pused, Psobran
+      };
+    }
+
+    function recalculate() {
+      const d = computeInodeMetrics();
+      const hideSolution = state.exerciseMode && state.revealedSteps < state.totalStepsCount;
+
+      // Alerta EFBIG (oculta hasta revelar si estamos en modo ejercicio)
+      if (d.isEfbig && !hideSolution) {
+        el.efbigAlert.classList.remove('hidden');
+        el.efbigDetail.innerHTML = `El fichero requiere <span class="math-font font-semibold">n_B = ${fmtInt(d.nB)}</span> bloques de datos (${fmtBytes(d.Tf)}), pero la estructura actual del inodo (<span class="math-font font-semibold">P_D = ${fmtInt(d.PD)}</span>, <span class="math-font font-semibold">P_I = ${fmtInt(d.PI)}</span>, <span class="math-font font-semibold">M_max = ${d.Mmax}</span>) solo permite direccionar hasta <span class="math-font font-semibold">B_datos = ${fmtInt(d.BdatosMax)}</span> bloques (${fmtBytes(d.TfMax)}). El cálculo exige <span class="math-font font-semibold">mín(M) = ${d.minM} &gt; M_max</span>, por lo que el kernel rechaza la operación con <code class="font-mono font-bold">EFBIG</code>.`;
+      } else {
+        el.efbigAlert.classList.add('hidden');
+      }
+
+      // Actualizar tarjetas KPI (en modo ejercicio se muestran desbloqueadas según el paso alcanzado)
+      const showNb = !state.exerciseMode || state.revealedSteps >= 2;
+      const showMinM = !state.exerciseMode || state.revealedSteps >= 3;
+      const showBindPused = !state.exerciseMode || state.revealedSteps >= 4;
+
+      el.kpiNb.innerHTML = showNb ? formatCompact(d.nB, 'html') : '🔒 ???';
+      el.kpiNbSub.innerHTML = showNb ? `de ${formatCompact(d.BdatosMax, 'html')} máx` : 'Desbloquea Paso 2';
+
+      el.kpiMinM.textContent = showMinM ? d.minM : '🔒 ?';
+      el.kpiMinM.className = (!showMinM)
+        ? 'text-lg sm:text-2xl font-bold text-amber-600 dark:text-amber-400 math-font mt-1.5 truncate'
+        : (d.isEfbig
+          ? 'text-lg sm:text-2xl font-bold text-red-600 dark:text-red-400 math-font mt-1.5 truncate'
+          : 'text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 math-font mt-1.5 truncate');
+      el.kpiMinMApprox.textContent = showMinM ? `Aprox. grandes: ${d.minMApprox}` : 'Desbloquea Paso 3';
+
+      el.kpiBind.innerHTML = showBindPused ? (d.isEfbig ? '—' : formatCompact(d.Bindices, 'html')) : '🔒 ???';
+      el.kpiBindSub.innerHTML = showBindPused
+        ? `<span class="math-font">P_I</span> = ${formatCompact(d.PI, 'html')} ptr/bloque`
+        : 'Desbloquea Paso 4';
+
+      el.kpiPused.innerHTML = showBindPused ? (d.isEfbig ? '—' : formatCompact(d.Pused, 'html')) : '🔒 ???';
+      el.kpiPfree.innerHTML = showBindPused
+        ? (d.isEfbig
+          ? 'Excede capacidad'
+          : (d.nB <= d.PD ? `Libres en inodo: ${fmtInt(d.PD - d.nB)}` : `Sobran: ${formatCompact(d.Psobran, 'html')} en índices`))
+        : 'Desbloquea Paso 4';
+
+      // Actualizar panel de tamaño máximo direccionable (T_f,max)
+      el.maxFileSizeDisplay.textContent = (!state.exerciseMode || state.revealedSteps >= 2) ? fmtBytes(d.TfMax) : '🔒 Oculto en ejercicio';
+      el.maxFileBlocksDisplay.textContent = (!state.exerciseMode || state.revealedSteps >= 2)
+        ? `B_datos,max = ${fmtInt(d.BdatosMax)} ${plural(d.BdatosMax, 'bloque', 'bloques')} (${fmtInt(d.TfMax)} B)`
+        : 'Calcula B_datos,max con las fórmulas del inodo';
+      const powersTerms = [];
+      for (let m = 1; m <= d.Mmax; m++) {
+        powersTerms.push(`${fmtInt(d.PI)}^${m}`);
+      }
+      el.maxFileBreakdown.textContent = `(${fmtInt(d.PD)} + ${powersTerms.join(' + ')}) × ${fmtBytes(d.tBlock)}`;
+
+      // Desglose matemático paso a paso
+      const steps = [];
+      const stepTitles = [
+        'Paso 1 · Factor de ramificación (P_I)',
+        'Paso 2 · Bloques de datos necesarios (n_B) y capacidad máxima',
+        'Paso 3 · Nivel mínimo de indirección (mín(M))',
+        'Paso 4 · Bloques de índices (B_índices) y punteros (P_usados / P_sobran)'
+      ];
+      const stepHints = [
+        'Calcula primero cuántos punteros caben en un bloque: P_I = ⌊T_bloque / T_puntero⌋.',
+        'Divide el tamaño del fichero entre el tamaño de bloque y redondea hacia arriba: n_B = ⌈T_f / T_bloque⌉.',
+        'Compara n_B con P_D. Si n_B > P_D, aplica el logaritmo en base P_I para hallar mín(M).',
+        'Resta los bloques directos y los de niveles llenos (1..M-1) para obtener R y dividir por P_I^k.'
+      ];
+
+      if (state.ptrMode === 'disk') {
+        steps.push(`
+          <div class="py-3 pl-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+            <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 1 · Tamaño del puntero desde el disco (<span class="math-font">T_disco</span>)</div>
+            <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div class="leading-7 w-max min-w-full pr-3">N_bloques = ⌊${fmtBytes(d.tDisk)} / ${fmtBytes(d.tBlock)}⌋ = ${fmtInt(d.NblocksDisk)} ${plural(d.NblocksDisk, 'bloque', 'bloques')}</div>
+              <div class="leading-7 w-max min-w-full pr-3">N_bits = ⌈log₂(${fmtInt(d.NblocksDisk)})⌉ = ${d.bitsPerPtr} ${plural(d.bitsPerPtr, 'bit', 'bits')} ⇒ T_puntero = ⌈${d.bitsPerPtr} / 8⌉ = <strong>${d.tPtr} ${plural(d.tPtr, 'byte', 'bytes')}</strong></div>
+              <div class="leading-7 w-max min-w-full pr-3">P_I = ⌊${fmtBytes(d.tBlock)} / ${d.tPtr} B⌋ = <strong>${fmtInt(d.PI)} ${plural(d.PI, 'puntero', 'punteros')}/bloque</strong></div>
+            </div>
+          </div>
+        `);
+      } else if (state.ptrMode === 'pointer') {
+        steps.push(`
+          <div class="py-3 pl-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+            <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 1 · Factor de ramificación (<span class="math-font">P_I</span>)</div>
+            <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div class="leading-7 w-max min-w-full pr-3">P_I = ⌊T_bloque / T_puntero⌋ = ⌊${fmtBytes(d.tBlock)} / ${d.tPtr} B⌋ = <strong>${fmtInt(d.PI)} ${plural(d.PI, 'puntero', 'punteros')}/bloque</strong></div>
+            </div>
+          </div>
+        `);
+      } else {
+        steps.push(`
+          <div class="py-3 pl-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+            <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 1 · Factor de ramificación directo</div>
+            <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div class="leading-7 w-max min-w-full pr-3">P_I = <strong>${fmtInt(d.PI)} ${plural(d.PI, 'puntero', 'punteros')}/bloque</strong></div>
+            </div>
+          </div>
+        `);
+      }
+
+      steps.push(`
+        <div class="py-3 pl-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+          <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 2 · Bloques de datos necesarios (<span class="math-font">n_B</span>) y capacidad máxima</div>
+          <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+            <div class="leading-7 w-max min-w-full pr-3">n_B = ⌈T_f / T_bloque⌉ = ⌈${fmtBytes(d.Tf)} / ${fmtBytes(d.tBlock)}⌉ = <strong>${fmtInt(d.nB)} ${plural(d.nB, 'bloque', 'bloques')} de datos</strong></div>
+            <div class="leading-7 w-max min-w-full pr-3">B_datos(M_max=${d.Mmax}) = ${fmtInt(d.PD)} + Σ P_I^m = <strong>${fmtInt(d.BdatosMax)} ${plural(d.BdatosMax, 'bloque', 'bloques')}</strong> (T_f_max = ${fmtBytes(d.TfMax)})</div>
+          </div>
+        </div>
+      `);
+
+      if (d.nB <= d.PD) {
+        steps.push(`
+          <div class="py-3 pl-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 overflow-x-auto">
+            <div class="font-semibold text-emerald-800 dark:text-emerald-300 mb-2 pr-3">Paso 3 · Nivel mínimo (<span class="math-font">mín(M)</span>) y punteros (Caso directo)</div>
+            <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div class="leading-7 w-max min-w-full pr-3">Como n_B (${fmtInt(d.nB)}) ≤ P_D (${fmtInt(d.PD)}) ⇒ <strong>mín(M) = 0</strong> (no se crean bloques de índices)</div>
+              <div class="leading-7 w-max min-w-full pr-3">B_índices = <strong>0</strong> · P_usados = <strong>${fmtInt(d.Pused)} ${plural(d.Pused, 'puntero directo', 'punteros directos')}</strong> · ${plural(d.PD - d.nB, 'Libre', 'Libres')} en inodo = <strong>${fmtInt(d.PD - d.nB)}</strong></div>
+            </div>
+          </div>
+        `);
+      } else {
+        steps.push(`
+          <div class="py-3 pl-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+            <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 3 · Nivel mínimo de indirección (<span class="math-font">mín(M)</span>)</div>
+            <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div class="leading-7 w-max min-w-full pr-3">Exacta: mín(M) = ⌈log_${fmtInt(d.PI)}((${fmtInt(d.nB)} - ${fmtInt(d.PD)})(${fmtInt(d.PI)} - 1) + ${fmtInt(d.PI)}) - 1⌉ = ⌈${fmtDec(d.exactLogVal, 4)}⌉ = <strong>${d.minM}</strong></div>
+              <div class="leading-7 w-max min-w-full pr-3">Aprox. (M ≥ 2): mín(M) ≈ ⌈log_${fmtInt(d.PI)}(${fmtInt(d.nB)})⌉ = ⌈${fmtDec(d.approxLogVal, 4)}⌉ = <strong>${d.minMApprox}</strong></div>
+            </div>
+          </div>
+        `);
+
+        if (!d.isEfbig) {
+          const floorsBadges = d.lastLevelFloors
+            .map(f => `<span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"><span>k = ${f.k}:</span><span>⌈${fmtInt(d.R)} / ${fmtInt(d.PI)}^${f.k}⌉</span><span>=</span><strong>${fmtInt(f.blocks)}</strong></span>`)
+            .join('');
+          const prevLevelsLabel = d.minM > 1
+            ? `Niveles llenos (1..${d.minM - 1}): absorben <strong>${fmtInt(d.absorbedBlocks)}</strong> ${plural(d.absorbedBlocks, 'dato', 'datos')} y crean <strong>${fmtInt(d.prevIndexBlocks)}</strong> ${plural(d.prevIndexBlocks, 'bloque', 'bloques')} de índices`
+            : `Niveles anteriores llenos (ninguno, M = 1): absorben <strong>0</strong> datos y crean <strong>0</strong> bloques de índices`;
+          steps.push(`
+            <div class="py-3 pl-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+              <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 4 · Bloques de índices (<span class="math-font">B_índices</span>) y punteros (<span class="math-font">P_usados</span> / <span class="math-font">P_sobran</span>)</div>
+              <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
+                <div class="leading-7 w-max min-w-full pr-3">${prevLevelsLabel}</div>
+                <div class="leading-7 w-max min-w-full pr-3">Resto en nivel M=${d.minM}: R = (${fmtInt(d.nB)} - ${fmtInt(d.PD)}) - ${fmtInt(d.absorbedBlocks)} = <strong>${fmtInt(d.R)} ${plural(d.R, 'bloque', 'bloques')}</strong></div>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-2 pr-3">
+                  <span class="leading-7">Árbol nivel M=${d.minM}:</span>
+                  ${floorsBadges}
+                  <span class="leading-7">⇒ <strong>${fmtInt(d.lastLevelIndexBlocks)} ${plural(d.lastLevelIndexBlocks, 'bloque', 'bloques')}</strong> (Total B_índices = <strong>${fmtInt(d.Bindices)}</strong>)</span>
+                </div>
+                <div class="leading-7 w-max min-w-full pr-3">P_usados = ${fmtInt(d.nB)} + ${fmtInt(d.Bindices)} = <strong>${fmtInt(d.Pused)} ${plural(d.Pused, 'puntero', 'punteros')}</strong> · P_sobran = (${fmtInt(d.Bindices)}×${fmtInt(d.PI)}) - (${fmtInt(d.nB)} - ${fmtInt(d.PD)} + ${fmtInt(d.Bindices)} - ${d.minM}) = <strong>${fmtInt(d.Psobran)}</strong></div>
+              </div>
+            </div>
+          `);
+        } else {
+          steps.push(`
+            <div class="py-3 px-3 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
+              <div class="font-semibold text-red-700 dark:text-red-300 mb-1">Paso 4 · Desbordamiento de capacidad (<span class="math-font">EFBIG</span>)</div>
+              <div class="math-font text-xs text-red-700 dark:text-red-300 leading-6">
+                Como mín(M) = ${d.minM} &gt; M_max = ${d.Mmax} (n_B &gt; B_datos), no existen suficientes niveles en el inodo para direccionar el fichero.
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      if (state.exerciseMode) {
+        const renderedSteps = steps.map((stepHtml, idx) => {
+          const stepNumber = idx + 1;
+          if (stepNumber <= state.revealedSteps) {
+            return stepHtml;
+          }
+          const isNextUnlockable = stepNumber === state.revealedSteps + 1;
+          return `
+            <div class="p-3.5 rounded-xl border-2 border-dashed ${isNextUnlockable ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  <span>🔒 ${stepTitles[idx]}</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400">
+                  <strong class="text-amber-700 dark:text-amber-300">Pista guía:</strong> ${stepHints[idx]}
+                </p>
+              </div>
+              <button type="button" onclick="unlockStepUpTo(${stepNumber})" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold ${isNextUnlockable ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100'} transition cursor-pointer">
+                Desbloquear Paso ${stepNumber}
+              </button>
+            </div>
+          `;
+        });
+        el.mathStepsContainer.innerHTML = styleMathBrackets(renderedSteps.join(''));
+      } else {
+        el.mathStepsContainer.innerHTML = styleMathBrackets(steps.join(''));
+      }
+
+      updateExerciseControlsUI();
+      renderSvgDiagram(d);
+    }
+
+    // RENDERIZADO SVG DINÁMICO POR NIVELES DE INDIRECCIÓN (CADENA DE BLOQUES DE ÍNDICES -> DATOS)
+    function renderSvgDiagram(d) {
+      const svg = el.inodeSvg;
+      const isDark = document.documentElement.classList.contains('dark');
+
+      if (state.exerciseMode && !state.diagramRevealedInExercise) {
+        svg.setAttribute('width', 760);
+        svg.setAttribute('height', 165);
+        svg.setAttribute('viewBox', '0 0 760 165');
+        svg.innerHTML = `
+          <rect x="10" y="10" width="740" height="145" rx="14" fill="${isDark ? '#0f172a' : '#f8fafc'}" stroke="${isDark ? '#334155' : '#cbd5e1'}" stroke-width="1.5" stroke-dasharray="6 6" />
+          <text x="380" y="62" text-anchor="middle" fill="${isDark ? '#fbbf24' : '#b45309'}" font-size="14" font-weight="700">🔒 Diagrama visual oculto en Modo Ejercicio</text>
+          <text x="380" y="88" text-anchor="middle" fill="${isDark ? '#94a3b8' : '#475569'}" font-size="12">Permanece tapado incluso al desbloquear pistas, pero puedes mostrarlo cuando quieras.</text>
+          <g class="cursor-pointer" onclick="toggleExerciseDiagram()">
+            <rect x="285" y="104" width="190" height="32" rx="10" fill="#194178" />
+            <text x="380" y="124" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">👁 Mostrar diagrama ahora</text>
+          </g>
+        `;
+        return;
+      }
+
+      const colors = {
+        cardBg: isDark ? '#0f172a' : '#ffffff',
+        inodeHeader: '#194178',
+        textMain: isDark ? '#f1f5f9' : '#0f172a',
+        textSub: isDark ? '#94a3b8' : '#475569',
+        greenFill: isDark ? '#064e3b' : '#ecfdf5',
+        greenHeader: isDark ? '#047857' : '#10b981',
+        greenStroke: '#10b981',
+        amberFill: isDark ? '#451a03' : '#fffbeb',
+        amberHeader: isDark ? '#b45309' : '#f59e0b',
+        amberStroke: '#f59e0b',
+        mutedFill: isDark ? '#1e293b' : '#f8fafc',
+        mutedHeader: isDark ? '#334155' : '#e2e8f0',
+        mutedStroke: isDark ? '#334155' : '#cbd5e1',
+        redFill: isDark ? '#450a0a' : '#fef2f2',
+        redHeader: isDark ? '#b91c1c' : '#ef4444',
+        redStroke: '#ef4444',
+        arrowActive: isDark ? '#60a5fa' : '#194178',
+        arrowAmber: '#f59e0b',
+        arrowMuted: isDark ? '#334155' : '#cbd5e1',
+      };
+
+      const levelNames = ['Simple (m=1)', 'Doble (m=2)', 'Triple (m=3)', 'Cuádruple (m=4)', 'Quíntuple (m=5)'];
+      const numIndirectSlots = d.Mmax;
+
+      // 1. Textos de la caja INODO
+      const inodeHeaderText = `INODO (P_D=${formatCompact(d.PD, 'svg')}, M_max=${d.Mmax})`;
+      const inodeHeaderRaw = `INODO (P_D=${formatCompact(d.PD, 'text')}, M_max=${d.Mmax})`;
+      const dirSlotTitle = `Punteros Directos (${formatCompact(d.PD, 'svg')})`;
+      const dirSlotTitleRaw = `Punteros Directos (${formatCompact(d.PD, 'text')})`;
+      const dirSlotSub = `Usados: ${formatCompact(Math.min(d.nB, d.PD), 'svg')} / ${formatCompact(d.PD, 'svg')}`;
+      const dirSlotSubRaw = `Usados: ${formatCompact(Math.min(d.nB, d.PD), 'text')} / ${formatCompact(d.PD, 'text')}`;
+
+      let maxInodeTextLen = Math.max(inodeHeaderRaw.length, dirSlotTitleRaw.length, dirSlotSubRaw.length);
+
+      // 2. Construir etapas dinámicas para cada nivel indirecto m = 1..Mmax
+      const indirectModels = [];
+      for (let m = 1; m <= numIndirectSlots; m++) {
+        const capLevel = Math.pow(d.PI, m);
+        let status = 'unused';
+        if (d.isEfbig) {
+          status = 'efbig';
+        } else if (m < d.minM) {
+          status = 'full';
+        } else if (m === d.minM && d.nB > d.PD) {
+          status = d.R >= capLevel ? 'full' : 'partial';
+        }
+
+        const slotTitle = `Indir. ${levelNames[m - 1] || `m=${m}`}`;
+        const slotSub = `Cap: ${formatCompact(capLevel, 'svg')} bloq.`;
+        const slotSubRaw = `Cap: ${formatCompact(capLevel, 'text')} bloq.`;
+        const slotTooltip = `${slotTitle} — Capacidad máxima: ${fmtInt(capLevel)} ${plural(capLevel, 'bloque', 'bloques')} (${fmtBytes(capLevel * d.tBlock)})`;
+
+        maxInodeTextLen = Math.max(maxInodeTextLen, slotTitle.length, slotSubRaw.length);
+
+        // Etapas de bloques de índices: desde raíz (k = m) hasta hojas (k = 1)
+        const stages = [];
+        for (let step = 0; step < m; step++) {
+          const k = m - step; // k=m es la raíz apuntada por el inodo; k=1 apunta a datos
+          const maxBlocksAtStage = Math.pow(d.PI, step);
+          let createdBlocks = 0;
+
+          if (status === 'full') {
+            createdBlocks = maxBlocksAtStage;
+          } else if (status === 'partial') {
+            const floorObj = d.lastLevelFloors.find(f => f.k === k);
+            createdBlocks = floorObj ? floorObj.blocks : Math.ceil(d.R / Math.pow(d.PI, k));
+          }
+
+          stages.push({
+            type: 'index',
+            k,
+            header: step === 0 ? `Índices Raíz (k=${k})` : `Bloq. Índices (k=${k})`,
+            mainText: `${formatCompact(createdBlocks, 'svg')} bloq.`,
+            subText: `de ${formatCompact(maxBlocksAtStage, 'svg')} máx`,
+            pct: maxBlocksAtStage > 0 ? Math.min(100, (createdBlocks / maxBlocksAtStage) * 100) : 0,
+            tooltip: `Nivel indirecto m=${m}, altura k=${k}: ${fmtInt(createdBlocks)} ${plural(createdBlocks, 'bloque de índices creado', 'bloques de índices creados')} de ${fmtInt(maxBlocksAtStage)} ${plural(maxBlocksAtStage, 'posible', 'posibles')} (cada uno con P_I=${fmtInt(d.PI)} ${plural(d.PI, 'puntero', 'punteros')})`
+          });
+        }
+
+        // Etapa final de la cadena: Bloques de Datos del nivel m
+        let dataUsed = 0;
+        let extraNote = '';
+        if (status === 'full') {
+          dataUsed = capLevel;
+          extraNote = '100% lleno';
+        } else if (status === 'partial') {
+          dataUsed = d.R;
+          extraNote = `Sobran ${formatCompact(d.Psobran, 'svg')} ptr`;
+        } else if (status === 'efbig') {
+          extraNote = 'Excede M_max';
+        } else {
+          extraNote = 'Sin asignar';
+        }
+
+        stages.push({
+          type: 'data',
+          header: `Datos (Nivel ${m})`,
+          mainText: `${formatCompact(dataUsed, 'svg')} / ${formatCompact(capLevel, 'svg')}`,
+          subText: extraNote,
+          pct: capLevel > 0 ? Math.min(100, (dataUsed / capLevel) * 100) : 0,
+          tooltip: `Bloques de datos en nivel m=${m}: ${fmtInt(dataUsed)} ocupados de ${fmtInt(capLevel)} de capacidad (${fmtBytes(dataUsed * d.tBlock)})`
+        });
+
+        indirectModels.push({ m, status, slotTitle, slotSub, slotTooltip, stages });
+      }
+
+      // 3. Geometría dinámica del lienzo SVG (ejes horizontales alineados 1:1 con cada ranura del inodo)
+      const headerHeight = 38;
+      const padTop = 14;
+      const padBottom = 14;
+      const padX = 12;
+      const slotHeight = 56;
+      const slotGap = 18;
+      const rowStepY = slotHeight + slotGap;
+
+      const totalSlots = 1 + numIndirectSlots;
+      const inodeContentHeight = totalSlots * slotHeight + (totalSlots - 1) * slotGap;
+      const inodeHeight = headerHeight + padTop + inodeContentHeight + padBottom;
+
+      const stageW = 158;
+      const stageH = 64;
+      const stageGapX = 46;
+
+      const svgPadY = 22;
+      const svgHeight = inodeHeight + 2 * svgPadY;
+
+      const inodeX = 24;
+      const inodeW = Math.max(255, Math.ceil(maxInodeTextLen * 7.5 + 44));
+      const inodeY = svgPadY;
+
+      const firstStageX = inodeX + inodeW + 54;
+      const maxStagesInRow = numIndirectSlots + 1; // Mmax bloques de índices + 1 bloque de datos
+      const rightTotalWidth = maxStagesInRow * stageW + (maxStagesInRow - 1) * stageGapX;
+      const totalSvgWidth = firstStageX + rightTotalWidth + 24;
+
+      svg.setAttribute('width', totalSvgWidth);
+      svg.setAttribute('height', svgHeight);
+      svg.setAttribute('viewBox', `0 0 ${totalSvgWidth} ${svgHeight}`);
+
+      let out = `
+        <defs>
+          <marker id="arrowBlue" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="${colors.arrowActive}" />
+          </marker>
+          <marker id="arrowAmber" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="${colors.arrowAmber}" />
+          </marker>
+          <marker id="arrowGray" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="${colors.arrowMuted}" />
+          </marker>
+          <marker id="arrowRed" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="${colors.redStroke}" />
+          </marker>
+        </defs>
+      `;
+
+      // Contenedor principal del INODO
+      out += `
+        <g>
+          <title>Estructura del inodo: ${fmtInt(d.PD)} punteros directos + ${d.Mmax} punteros indirectos = ${fmtInt(d.PD + d.Mmax)} punteros en el inodo (cada bloque de índices tiene P_I = ${fmtInt(d.PI)} punteros)</title>
+          <rect x="${inodeX}" y="${inodeY}" width="${inodeW}" height="${inodeHeight}" rx="14" fill="${colors.cardBg}" stroke="${colors.inodeHeader}" stroke-width="2" />
+          <path d="M ${inodeX} ${inodeY + 14} Q ${inodeX} ${inodeY} ${inodeX + 14} ${inodeY} L ${inodeX + inodeW - 14} ${inodeY} Q ${inodeX + inodeW} ${inodeY} ${inodeX + inodeW} ${inodeY + 14} L ${inodeX + inodeW} ${inodeY + headerHeight} L ${inodeX} ${inodeY + headerHeight} Z" fill="${colors.inodeHeader}" />
+          <text x="${inodeX + inodeW / 2}" y="${inodeY + 24}" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700" class="math-font">${inodeHeaderText}</text>
+        </g>
+      `;
+
+      // Helper para dibujar cada caja de etapa (Bloque de Índices o Bloques de Datos)
+      function drawStageCard(x, y, w, h, status, stage) {
+        let fill = colors.mutedFill;
+        let hdrFill = colors.mutedHeader;
+        let stroke = colors.mutedStroke;
+        let hdrTextFill = colors.textSub;
+        let barColor = colors.mutedStroke;
+
+        if (status === 'full') {
+          fill = colors.greenFill;
+          hdrFill = colors.greenHeader;
+          stroke = colors.greenStroke;
+          hdrTextFill = '#ffffff';
+          barColor = colors.greenStroke;
+        } else if (status === 'partial') {
+          fill = colors.amberFill;
+          hdrFill = colors.amberHeader;
+          stroke = colors.amberStroke;
+          hdrTextFill = '#ffffff';
+          barColor = colors.amberStroke;
+        } else if (status === 'efbig') {
+          fill = colors.redFill;
+          hdrFill = colors.redHeader;
+          stroke = colors.redStroke;
+          hdrTextFill = '#ffffff';
+          barColor = colors.redStroke;
+        }
+
+        const hdrH = 20;
+        const barW = w - 20;
+        const filledW = status === 'unused' ? 0 : Math.max(stage.pct > 0 ? 4 : 0, (barW * stage.pct) / 100);
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+
+        return `
+          <g class="svg-node" data-cx="${cx}" data-cy="${cy}">
+            <title>${stage.tooltip}</title>
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />
+            <path d="M ${x} ${y + 10} Q ${x} ${y} ${x + 10} ${y} L ${x + w - 10} ${y} Q ${x + w} ${y} ${x + w} ${y + 10} L ${x + w} ${y + hdrH} L ${x} ${y + hdrH} Z" fill="${hdrFill}" />
+            <text x="${x + w / 2}" y="${y + 14}" text-anchor="middle" fill="${hdrTextFill}" font-size="10.5" font-weight="700" class="math-font">${stage.header}</text>
+            <text x="${x + w / 2}" y="${y + 36}" text-anchor="middle" fill="${colors.textMain}" font-size="11.5" font-weight="700" class="math-font">${stage.mainText}</text>
+            <text x="${x + w / 2}" y="${y + 50}" text-anchor="middle" fill="${colors.textSub}" font-size="10" class="math-font">${stage.subText}</text>
+            <rect x="${x + 10}" y="${y + h - 9}" width="${barW}" height="4" rx="2" fill="${colors.mutedStroke}" />
+            <rect x="${x + 10}" y="${y + h - 9}" width="${filledW}" height="4" rx="2" fill="${barColor}" />
+          </g>
+        `;
+      }
+
+      // Fila 0: Punteros Directos -> Bloques de Datos Directos (centrados en el mismo eje Y)
+      const dirSlotY = inodeY + headerHeight + padTop;
+      const dirSlotCenterY = dirSlotY + slotHeight / 2;
+      const dirUsed = Math.min(d.nB, d.PD);
+      const dirFree = Math.max(0, d.PD - d.nB);
+
+      let dirStatus = 'unused';
+      if (d.PD > 0 && dirUsed >= d.PD) {
+        dirStatus = 'full';
+      } else if (dirUsed > 0) {
+        dirStatus = 'partial';
+      }
+
+      const dirSlotFill = dirStatus === 'full' ? colors.greenFill : (dirStatus === 'partial' ? colors.amberFill : colors.mutedFill);
+      const dirSlotStroke = dirStatus === 'full' ? colors.greenStroke : (dirStatus === 'partial' ? colors.amberStroke : colors.mutedStroke);
+      const dirArrowColor = dirStatus === 'full' ? colors.arrowActive : (dirStatus === 'partial' ? colors.arrowAmber : colors.arrowMuted);
+      const dirArrowMarker = dirStatus === 'full' ? 'arrowBlue' : (dirStatus === 'partial' ? 'arrowAmber' : 'arrowGray');
+      const dirActive = dirStatus !== 'unused';
+
+      out += `
+        <g class="svg-node" data-cx="${inodeX + inodeW / 2}" data-cy="${dirSlotCenterY}">
+          <title>Punteros directos: ${fmtInt(dirUsed)} usados de ${fmtInt(d.PD)}</title>
+          <rect x="${inodeX + padX}" y="${dirSlotY}" width="${inodeW - 2 * padX}" height="${slotHeight}" rx="9" fill="${dirSlotFill}" stroke="${dirSlotStroke}" stroke-width="1.5" />
+          <text x="${inodeX + padX + 10}" y="${dirSlotY + 22}" fill="${colors.textMain}" font-size="12" font-weight="600">${dirSlotTitle}</text>
+          <text x="${inodeX + padX + 10}" y="${dirSlotY + 41}" fill="${colors.textSub}" font-size="11" class="math-font">${dirSlotSub}</text>
+        </g>
+      `;
+
+      const dirRowY = dirSlotCenterY - stageH / 2;
+      const dirStartX = inodeX + inodeW - padX;
+      const dirEndX = firstStageX - 1.5;
+
+      out += `
+        <line x1="${dirStartX}" y1="${dirSlotCenterY}" x2="${dirEndX}" y2="${dirSlotCenterY}"
+              stroke="${dirArrowColor}" stroke-width="${dirActive ? '2' : '1.5'}"
+              marker-end="url(#${dirArrowMarker})" />
+        <circle cx="${dirStartX}" cy="${dirSlotCenterY}" r="3" fill="${dirArrowColor}" />
+      `;
+
+      out += drawStageCard(firstStageX, dirRowY, stageW, stageH, dirStatus, {
+        header: 'Bloques Directos',
+        mainText: `${formatCompact(dirUsed, 'svg')} / ${formatCompact(d.PD, 'svg')}`,
+        subText: dirActive ? `Libres: ${formatCompact(dirFree, 'svg')} ptr` : 'Sin asignar',
+        pct: d.PD > 0 ? Math.min(100, (dirUsed / d.PD) * 100) : 0,
+        tooltip: `Bloques de datos directos: ${fmtInt(dirUsed)} usados de ${fmtInt(d.PD)} (${fmtBytes(dirUsed * d.tBlock)})`
+      });
+
+      // Filas 1..Mmax: Punteros Indirectos -> Cadena de bloques de índices -> Bloques de datos
+      indirectModels.forEach((model, idx) => {
+        const m = model.m;
+        const slotY = dirSlotY + (idx + 1) * rowStepY;
+        const slotCenterY = slotY + slotHeight / 2;
+
+        const rowY = slotCenterY - stageH / 2;
+        const rowCenterY = slotCenterY;
+
+        let slotFill = colors.mutedFill;
+        let slotStroke = colors.mutedStroke;
+        let arrowColor = colors.arrowMuted;
+        let arrowMarker = 'arrowGray';
+        let arrowWidth = '1.5';
+
+        if (model.status === 'full') {
+          slotFill = colors.greenFill;
+          slotStroke = colors.greenStroke;
+          arrowColor = colors.arrowActive;
+          arrowMarker = 'arrowBlue';
+          arrowWidth = '2';
+        } else if (model.status === 'partial') {
+          slotFill = colors.amberFill;
+          slotStroke = colors.amberStroke;
+          arrowColor = colors.arrowAmber;
+          arrowMarker = 'arrowAmber';
+          arrowWidth = '2';
+        } else if (model.status === 'efbig') {
+          slotFill = colors.redFill;
+          slotStroke = colors.redStroke;
+          arrowColor = colors.redStroke;
+          arrowMarker = 'arrowRed';
+          arrowWidth = '2';
+        }
+
+        // Ranura dentro del INODO
+        out += `
+          <g class="svg-node" data-cx="${inodeX + inodeW / 2}" data-cy="${slotCenterY}">
+            <title>${model.slotTooltip}</title>
+            <rect x="${inodeX + padX}" y="${slotY}" width="${inodeW - 2 * padX}" height="${slotHeight}" rx="9" fill="${slotFill}" stroke="${slotStroke}" stroke-width="1.5" />
+            <text x="${inodeX + padX + 10}" y="${slotY + 22}" fill="${colors.textMain}" font-size="12" font-weight="600">${model.slotTitle}</text>
+            <text x="${inodeX + padX + 10}" y="${slotY + 41}" fill="${colors.textSub}" font-size="11" class="math-font">${model.slotSub}</text>
+          </g>
+        `;
+
+        // Flecha horizontal perfectamente centrada desde el slot del inodo hasta el bloque raíz (k=m)
+        const startX = inodeX + inodeW - padX;
+        const endX = firstStageX - 1.5;
+        out += `
+          <line x1="${startX}" y1="${slotCenterY}" x2="${endX}" y2="${rowCenterY}"
+                stroke="${arrowColor}" stroke-width="${arrowWidth}"
+                marker-end="url(#${arrowMarker})" />
+          <circle cx="${startX}" cy="${slotCenterY}" r="3" fill="${arrowColor}" />
+        `;
+
+        // Etapas encadenadas: Índices (k=m..1) -> Datos (Nivel m)
+        model.stages.forEach((stage, sIdx) => {
+          const stageX = firstStageX + sIdx * (stageW + stageGapX);
+          out += drawStageCard(stageX, rowY, stageW, stageH, model.status, stage);
+
+          if (sIdx < model.stages.length - 1) {
+            const lineStartX = stageX + stageW;
+            const lineEndX = stageX + stageW + stageGapX - 1.5;
+            const midX = stageX + stageW + stageGapX / 2;
+
+            out += `
+              <line x1="${lineStartX}" y1="${rowCenterY}" x2="${lineEndX}" y2="${rowCenterY}"
+                    stroke="${arrowColor}" stroke-width="${arrowWidth}" marker-end="url(#${arrowMarker})" />
+              <text x="${midX}" y="${rowCenterY - 10}" text-anchor="middle" fill="${colors.textSub}" font-size="9.5" font-weight="600" class="math-font">×P_I</text>
+            `;
+          }
+        });
+      });
+
+      svg.innerHTML = out;
+      lockedSvgNode = null;
+      resetSvgInspector();
+      updateSvgFitButtonState();
+    }
+
+    // Traer al frente el nodo en hover y mostrar detalle táctil al tocar/hacer clic
+    const DEFAULT_INSPECTOR_MSG = 'Pasa el cursor o toca cualquier bloque o ranura del diagrama para ver sus cifras exactas.';
+    let lockedSvgNode = null;
+    let inspectorResetTimer = null;
+
+    function scheduleInspectorReset() {
+      clearTimeout(inspectorResetTimer);
+      inspectorResetTimer = setTimeout(() => {
+        if (lockedSvgNode) {
+          inspectSvgNode(lockedSvgNode, false);
+        } else {
+          resetSvgInspector();
+        }
+      }, 2000);
+    }
+
+    function resetSvgInspector() {
+      clearTimeout(inspectorResetTimer);
+      el.inodeSvg.querySelectorAll('.svg-node.is-selected').forEach(n => n.classList.remove('is-selected'));
+      document.getElementById('svgInspectorText').textContent = DEFAULT_INSPECTOR_MSG;
+    }
+
+    function inspectSvgNode(node, lock = false) {
+      if (!node) return;
+      clearTimeout(inspectorResetTimer);
+      if (node.parentNode === el.inodeSvg && el.inodeSvg.lastElementChild !== node) {
+        el.inodeSvg.appendChild(node);
+      }
+      el.inodeSvg.querySelectorAll('.svg-node.is-selected').forEach(n => n.classList.remove('is-selected'));
+      node.classList.add('is-selected');
+      if (lock) {
+        lockedSvgNode = node;
+      }
+      const titleEl = node.querySelector('title');
+      if (titleEl && titleEl.textContent) {
+        document.getElementById('svgInspectorText').textContent = titleEl.textContent;
+      }
+    }
+
+    el.inodeSvg.addEventListener('mouseover', (e) => {
+      const node = e.target.closest('.svg-node');
+      if (node) {
+        inspectSvgNode(node, false);
+      } else {
+        scheduleInspectorReset();
+      }
+    });
+
+    el.inodeSvg.addEventListener('mouseleave', () => {
+      scheduleInspectorReset();
+    });
+
+    el.inodeSvg.addEventListener('click', (e) => {
+      const node = e.target.closest('.svg-node');
+      if (node) {
+        if (lockedSvgNode === node) {
+          lockedSvgNode = null;
+          resetSvgInspector();
+        } else {
+          inspectSvgNode(node, true);
+        }
+      } else {
+        lockedSvgNode = null;
+        resetSvgInspector();
+      }
+    });
+
+    // Alternar vista del diagrama entre tamaño real (scroll) y ajustado al ancho móvil
+    let svgFitMode = false;
+    function updateSvgFitButtonState() {
+      const btn = document.getElementById('btnToggleSvgFit');
+      const container = document.getElementById('svgContainer');
+      const svgWidth = parseFloat(el.inodeSvg.getAttribute('width')) || 0;
+      const availableWidth = Math.max(0, container.clientWidth - 32);
+      const fitsNaturally = svgWidth <= availableWidth;
+
+      if (fitsNaturally) {
+        btn.disabled = true;
+        btn.textContent = 'Escala 1:1 (cabe en pantalla)';
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        btn.classList.remove('cursor-pointer', 'hover:bg-[#e4ecf9]', 'dark:hover:bg-slate-700');
+      } else {
+        btn.disabled = false;
+        btn.textContent = svgFitMode ? 'Tamaño real (1:1)' : 'Ajustar a pantalla';
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        btn.classList.add('cursor-pointer', 'hover:bg-[#e4ecf9]', 'dark:hover:bg-slate-700');
+      }
+    }
+
+    document.getElementById('btnToggleSvgFit').addEventListener('click', (e) => {
+      if (e.currentTarget.disabled) return;
+      svgFitMode = !svgFitMode;
+      const wrap = document.getElementById('svgInnerWrap');
+      wrap.classList.toggle('svg-fit-mode', svgFitMode);
+      wrap.classList.toggle('w-fit', !svgFitMode);
+      wrap.classList.toggle('w-full', svgFitMode);
+      updateSvgFitButtonState();
+    });
+
+    window.addEventListener('resize', updateSvgFitButtonState);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Copiar resumen al portapapeles (usando execCommand para compatibilidad con iFrames)
+    function buildResultText(d) {
+      const sep = '========================================================';
+      const lines = [
+        sep,
+        `CÁLCULO DE NIVELES DE INDIRECCIÓN EN INODOS`,
+        `Autor: Antonio De Angelis — UPM · ETSISI (Sistemas Operativos)`,
+        sep,
+        `1. PARÁMETROS DEL SISTEMA Y FICHERO`,
+        `• Tamaño del fichero (T_f): ${fmtBytes(d.Tf)} (${fmtInt(d.Tf)} B)`,
+        `• Tamaño de bloque (T_bloque): ${fmtBytes(d.tBlock)} (${fmtInt(d.tBlock)} B)`,
+        `• Punteros directos (P_D): ${fmtInt(d.PD)}`,
+        `• Factor de ramificación (P_I): ${fmtInt(d.PI)} ${plural(d.PI, 'puntero', 'punteros')}/bloque`,
+        `• Niveles máximos del inodo (M_max): ${d.Mmax}`,
+        ``,
+        `2. DESARROLLO Y RESULTADOS`,
+        `• Bloques de datos necesarios (n_B): ${fmtInt(d.nB)} ${plural(d.nB, 'bloque', 'bloques')}`,
+        `• Capacidad máxima del inodo (B_datos): ${fmtInt(d.BdatosMax)} ${plural(d.BdatosMax, 'bloque', 'bloques')} (${fmtBytes(d.TfMax)})`,
+      ];
+
+      if (d.isEfbig) {
+        lines.push(
+          `• Estado: ERROR EFBIG (File too large)`,
+          `• Motivo: mín(M) = ${d.minM} > M_max = ${d.Mmax} (n_B excede B_datos)`
+        );
+      } else if (d.nB <= d.PD) {
+        lines.push(
+          `• Nivel mínimo de indirección (mín(M)): 0 (acceso directo)`,
+          `• Bloques de índices (B_índices): 0`,
+          `• Punteros usados (P_usados): ${fmtInt(d.Pused)}`,
+          `• Punteros libres en inodo: ${fmtInt(d.PD - d.nB)}`
+        );
+      } else {
+        const floorsText = d.lastLevelFloors
+          .map(f => `k=${f.k}: ceil(${fmtInt(d.R)} / ${fmtInt(d.PI)}^${f.k}) = ${fmtInt(f.blocks)}`)
+          .join(' | ');
+        lines.push(
+          `• Nivel mínimo exacto (mín(M)): ${d.minM} (ceil(log_${fmtInt(d.PI)}(${fmtInt(d.exactLogArg)}) - 1) = ceil(${fmtDec(d.exactLogVal, 4)}))`,
+          `• Nivel mínimo aproximado: ${d.minMApprox} (ceil(log_${fmtInt(d.PI)}(${fmtInt(d.nB)})) = ceil(${fmtDec(d.approxLogVal, 4)}))`,
+          `• Bloques absorbidos en niveles 1..${d.minM - 1}: ${fmtInt(d.absorbedBlocks)}`,
+          `• Bloques de índices previos: ${fmtInt(d.prevIndexBlocks)}`,
+          `• Resto en nivel M=${d.minM} (R): ${fmtInt(d.R)}`,
+          `• Desglose árbol nivel M=${d.minM}: ${floorsText} -> ${fmtInt(d.lastLevelIndexBlocks)} ${plural(d.lastLevelIndexBlocks, 'bloque', 'bloques')}`,
+          `• Total bloques de índices (B_índices): ${fmtInt(d.Bindices)}`,
+          `• Punteros usados (P_usados): ${fmtInt(d.Pused)}`,
+          `• Punteros sobrantes en índices (P_sobran): ${fmtInt(d.Psobran)}`
+        );
+      }
+
+      return lines.join('\n');
+    }
+
+    document.getElementById('btnCopySummary').addEventListener('click', async () => {
+      const d = computeInodeMetrics();
+      const summary = buildResultText(d);
+
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, summary.length);
+        try {
+          document.execCommand('copy');
+          showToast('Resultado copiado al portapapeles');
+        } catch (err) {
+          showToast('No se pudo copiar el resultado');
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(summary);
+          showToast('Resultado copiado al portapapeles');
+          return;
+        } catch (err) {
+          // Continuar con respaldo execCommand
+        }
+      }
+      fallbackCopy();
+    });
+
+    // Descargar resultado completo en formato .txt
+    document.getElementById('btnDownloadTxt').addEventListener('click', () => {
+      const d = computeInodeMetrics();
+      const content = buildResultText(d);
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `resultado_inodo_nB${d.nB}_M${d.minM}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Archivo .txt descargado');
+    });
+
+    // Alternar modo claro / oscuro
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('iconSun').classList.toggle('hidden', !isDark);
+      document.getElementById('iconMoon').classList.toggle('hidden', isDark);
+      recalculate();
+    });
+
+    // Cargar el tamaño máximo direccionable como entrada actual para probar el caso límite
+    document.getElementById('btnApplyMaxFile').addEventListener('click', () => {
+      const d = computeInodeMetrics();
+      if (state.fileMode === 'blocks') {
+        el.nbDirectValue.value = Math.round(d.BdatosMax);
+      } else {
+        const unit = parseFloat(el.tfUnit.value) || 1;
+        const valInUnit = d.TfMax / unit;
+        el.tfValue.value = Number.isInteger(valInUnit)
+          ? String(valInUnit)
+          : valInUnit.toFixed(6).replace(/\.?0+$/, '');
+      }
+      recalculate();
+      showToast('Tamaño máximo aplicado al fichero');
+    });
+
+    // Escuchar cambios en todos los inputs
+    [
+      el.tfValue, el.tfUnit, el.nbDirectValue,
+      el.tBlockValue, el.tBlockUnit,
+      el.tPtrValue, el.tDiskValue, el.tDiskUnit, el.piDirectValue,
+      el.pdValue, el.mMaxValue
+    ].forEach(input => {
+      input.addEventListener('input', recalculate);
+      input.addEventListener('change', recalculate);
+    });
+
+    // Desplegables personalizados redondeados sincronizados con los <select> nativos
+    const customSelectRegistry = [];
+
+    function initCustomSelects() {
+      const selects = [el.tfUnit, el.tBlockUnit, el.tDiskUnit, el.mMaxValue];
+      selects.forEach(select => {
+        if (!select || select.dataset.customized) return;
+        select.dataset.customized = 'true';
+
+        // Ocultar el <select> nativo y su flecha estática adyacente
+        const staticArrow = select.nextElementSibling;
+        if (staticArrow && staticArrow.tagName.toLowerCase() === 'svg') {
+          staticArrow.classList.add('hidden');
+        }
+        select.classList.add('hidden');
+
+        const isMono = select.id === 'mMaxValue';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative w-full';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.className = `w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-left ${isMono ? 'text-sm font-mono' : 'text-xs sm:text-sm font-medium'} text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178] flex items-center`;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate block w-full';
+
+        const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        chevron.setAttribute('viewBox', '0 0 24 24');
+        chevron.setAttribute('fill', 'none');
+        chevron.setAttribute('stroke', 'currentColor');
+        chevron.setAttribute('class', 'w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 transition-transform duration-200');
+        chevron.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>';
+
+        btn.appendChild(labelSpan);
+        btn.appendChild(chevron);
+
+        const menu = document.createElement('div');
+        menu.setAttribute('role', 'listbox');
+        menu.className = 'hidden absolute right-0 min-w-full w-max max-w-[230px] mt-1.5 z-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl py-1 overflow-hidden';
+
+        const optionButtons = [];
+        Array.from(select.options).forEach(opt => {
+          const optBtn = document.createElement('button');
+          optBtn.type = 'button';
+          optBtn.setAttribute('role', 'option');
+          optBtn.dataset.value = opt.value;
+          optBtn.className = `w-full px-3 py-2 text-left ${isMono ? 'text-xs sm:text-sm font-mono' : 'text-xs sm:text-sm'} flex items-center justify-between gap-2.5 transition-colors cursor-pointer`;
+          optBtn.innerHTML = `<span>${opt.textContent}</span><svg class="w-3.5 h-3.5 shrink-0 opacity-0 text-[#194178] dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>`;
+
+          optBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            select.value = opt.value;
+            select.dispatchEvent(new Event('change'));
+            closeAllCustomSelects();
+          });
+
+          menu.appendChild(optBtn);
+          optionButtons.push(optBtn);
+        });
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = !menu.classList.contains('hidden');
+          closeAllCustomSelects();
+          if (!isOpen) {
+            menu.classList.remove('hidden');
+            btn.setAttribute('aria-expanded', 'true');
+            chevron.classList.add('rotate-180');
+          }
+        });
+
+        wrapper.appendChild(btn);
+        wrapper.appendChild(menu);
+        select.parentNode.insertBefore(wrapper, select.nextSibling);
+
+        const sync = () => {
+          const selectedOpt = select.options[select.selectedIndex];
+          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+          optionButtons.forEach(ob => {
+            const active = ob.dataset.value === select.value;
+            const checkIcon = ob.querySelector('svg');
+            if (active) {
+              ob.classList.add('bg-[#f4f7fc]', 'dark:bg-slate-700/90', 'text-[#194178]', 'dark:text-blue-300', 'font-semibold');
+              ob.classList.remove('text-slate-700', 'dark:text-slate-200', 'hover:bg-slate-100', 'dark:hover:bg-slate-700/50');
+              if (checkIcon) checkIcon.classList.remove('opacity-0');
+            } else {
+              ob.classList.remove('bg-[#f4f7fc]', 'dark:bg-slate-700/90', 'text-[#194178]', 'dark:text-blue-300', 'font-semibold');
+              ob.classList.add('text-slate-700', 'dark:text-slate-200', 'hover:bg-slate-100', 'dark:hover:bg-slate-700/50');
+              if (checkIcon) checkIcon.classList.add('opacity-0');
+            }
+          });
+        };
+
+        select.addEventListener('change', sync);
+        customSelectRegistry.push({ menu, btn, chevron, sync });
+        sync();
+      });
+    }
+
+    function closeAllCustomSelects() {
+      customSelectRegistry.forEach(item => {
+        item.menu.classList.add('hidden');
+        item.btn.setAttribute('aria-expanded', 'false');
+        item.chevron.classList.remove('rotate-180');
+      });
+    }
+
+    function syncAllCustomSelects() {
+      customSelectRegistry.forEach(item => item.sync());
+    }
+
+    document.addEventListener('click', closeAllCustomSelects);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllCustomSelects();
+    });
+
+    // =========================================================================
+    // MODO EJERCICIO ALEATORIO CON PISTAS PROGRESIVAS Y AUTOEVALUACIÓN
+    // =========================================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function updateExerciseControlsUI() {
+      const panel = document.getElementById('exercisePanel');
+      const btnMode = document.getElementById('btnExerciseMode');
+      const btnModeLabel = document.getElementById('btnExerciseModeLabel');
+      const btnUnlock = document.getElementById('btnUnlockNextHint');
+      const btnUnlockLabel = document.getElementById('btnUnlockNextHintLabel');
+      const btnDiagramLabel = document.getElementById('btnToggleExerciseDiagramLabel');
+
+      if (!panel) return;
+
+      if (state.exerciseMode) {
+        panel.classList.remove('hidden');
+        btnModeLabel.textContent = 'Ejercicio Activo';
+        btnMode.classList.remove('bg-amber-400', 'hover:bg-amber-300', 'text-slate-950');
+        btnMode.classList.add('bg-emerald-400', 'hover:bg-emerald-300', 'text-slate-950');
+        if (btnDiagramLabel) {
+          btnDiagramLabel.textContent = state.diagramRevealedInExercise ? 'Ocultar diagrama' : 'Mostrar diagrama';
+        }
+
+        if (state.revealedSteps >= state.totalStepsCount) {
+          btnUnlock.disabled = true;
+          btnUnlock.classList.add('opacity-50', 'cursor-not-allowed');
+          btnUnlockLabel.textContent = 'Solución completa (4/4)';
+        } else {
+          btnUnlock.disabled = false;
+          btnUnlock.classList.remove('opacity-50', 'cursor-not-allowed');
+          btnUnlockLabel.textContent = `Desbloquear pista (${state.revealedSteps}/${state.totalStepsCount})`;
+        }
+      } else {
+        panel.classList.add('hidden');
+        btnModeLabel.textContent = 'Modo Ejercicio';
+        btnMode.classList.add('bg-amber-400', 'hover:bg-amber-300', 'text-slate-950');
+        btnMode.classList.remove('bg-emerald-400', 'hover:bg-emerald-300');
+      }
+    }
+
+    function generateRandomExercise() {
+      state.exerciseMode = true;
+      state.exerciseCount += 1;
+      state.revealedSteps = 0;
+      state.diagramRevealedInExercise = false;
+
+      // Limpiar inputs de respuesta del alumno
+      ['guessNb', 'guessMinM', 'guessBind', 'guessPused'].forEach(id => {
+        const inp = document.getElementById(id);
+        if (inp) {
+          inp.value = '';
+          setExerciseInputStatus(inp, 'neutral');
+        }
+      });
+      const chkEfbig = document.getElementById('chkGuessEfbig');
+      if (chkEfbig) chkEfbig.checked = false;
+      const fb = document.getElementById('exerciseFeedback');
+      if (fb) fb.classList.add('hidden');
+
+      // 1. Elegir configuración del sistema (variando estilo ejercicio pequeño y estilo realista)
+      const isSmallAcademic = Math.random() < 0.45;
+      const blockKB = pickRandom([1, 2, 4, 8]);
+      el.tBlockValue.value = blockKB;
+      el.tBlockUnit.value = 1024;
+      const tBlockBytes = blockKB * 1024;
+
+      let PD = 12;
+      let Mmax = 3;
+      let PI = 1024;
+
+      if (isSmallAcademic) {
+        // Tipo examen con P_I pequeño (8, 10, 12, 16) para practicar M=2, M=3, M=4 o EFBIG
+        setPtrMode('directPI');
+        PI = pickRandom([8, 10, 12, 16]);
+        PD = pickRandom([4, 5, 6, 8]);
+        Mmax = pickRandom([2, 3, 4]);
+        el.piDirectValue.value = PI;
+        el.pdValue.value = PD;
+        el.mMaxValue.value = Mmax;
+      } else {
+        // Tipo realista con T_puntero o T_disco
+        PD = pickRandom([10, 12]);
+        Mmax = 3;
+        el.pdValue.value = PD;
+        el.mMaxValue.value = Mmax;
+
+        if (Math.random() < 0.5) {
+          setPtrMode('pointer');
+          const tPtr = pickRandom([4, 8]);
+          el.tPtrValue.value = tPtr;
+          PI = Math.floor(tBlockBytes / tPtr);
+        } else {
+          setPtrMode('disk');
+          const diskOpts = [
+            { val: 512, unit: 1048576, label: '512 MB' },
+            { val: 8, unit: 1073741824, label: '8 GB' },
+            { val: 64, unit: 1073741824, label: '64 GB' },
+            { val: 2, unit: 1099511627776, label: '2 TB' }
+          ];
+          const chosenDisk = pickRandom(diskOpts);
+          el.tDiskValue.value = chosenDisk.val;
+          el.tDiskUnit.value = chosenDisk.unit;
+          const nDiskBlocks = Math.floor((chosenDisk.val * chosenDisk.unit) / tBlockBytes);
+          const bits = Math.ceil(Math.log2(nDiskBlocks));
+          const tPtr = Math.ceil(bits / 8);
+          PI = Math.floor(tBlockBytes / tPtr);
+        }
+      }
+
+      // 2. Elegir nivel objetivo (0 = directo, 1..Mmax = indirecto, o un 15% de probabilidad de EFBIG)
+      const forceEfbig = Math.random() < 0.15;
+      let targetNb = 1;
+
+      if (forceEfbig) {
+        let maxCap = PD;
+        for (let m = 1; m <= Mmax; m++) maxCap += Math.pow(PI, m);
+        targetNb = maxCap + randInt(5, Math.max(20, Math.min(500, Math.floor(maxCap * 0.2))));
+      } else {
+        const targetLevel = randInt(0, Math.min(Mmax, isSmallAcademic ? Mmax : 3));
+        if (targetLevel === 0) {
+          targetNb = randInt(1, Math.max(1, PD));
+        } else {
+          let prevCap = PD;
+          for (let m = 1; m < targetLevel; m++) prevCap += Math.pow(PI, m);
+          const levelCap = Math.pow(PI, targetLevel);
+          const minInLevel = prevCap + 1;
+          const maxInLevel = prevCap + Math.min(levelCap, isSmallAcademic ? levelCap : Math.min(levelCap, 25000000));
+          targetNb = randInt(minInLevel, Math.max(minInLevel, maxInLevel));
+        }
+      }
+
+      // 3. Presentar el fichero bien como tamaño T_f (bytes/KB/MB/GB) o bien como n_B directo
+      const useSizeInput = !isSmallAcademic || Math.random() < 0.5;
+      let fileStatement = '';
+      if (useSizeInput) {
+        setFileMode('size');
+        // Añadir algún byte extra ocasionalmente para practicar el techo ceil(T_f / T_bloque)
+        const extraBytes = Math.random() < 0.4 ? -randInt(1, Math.min(500, tBlockBytes - 1)) : 0;
+        const totalBytes = Math.max(1, targetNb * tBlockBytes + extraBytes);
+
+        if (totalBytes % 1073741824 === 0) {
+          el.tfValue.value = totalBytes / 1073741824;
+          el.tfUnit.value = 1073741824;
+          fileStatement = `un fichero de ${el.tfValue.value} GB`;
+        } else if (totalBytes % 1048576 === 0) {
+          el.tfValue.value = totalBytes / 1048576;
+          el.tfUnit.value = 1048576;
+          fileStatement = `un fichero de ${el.tfValue.value} MB`;
+        } else if (totalBytes % 1024 === 0) {
+          el.tfValue.value = totalBytes / 1024;
+          el.tfUnit.value = 1024;
+          fileStatement = `un fichero de ${el.tfValue.value} KB`;
+        } else {
+          el.tfValue.value = totalBytes;
+          el.tfUnit.value = 1;
+          fileStatement = `un fichero de ${fmtInt(totalBytes)} Bytes`;
+        }
+      } else {
+        setFileMode('blocks');
+        el.nbDirectValue.value = targetNb;
+        fileStatement = `un fichero que ocupa n_B = ${fmtInt(targetNb)} bloques de datos`;
+      }
+
+      syncAllCustomSelects();
+      recalculate();
+
+      const d = computeInodeMetrics();
+      document.getElementById('exerciseTag').textContent = `Ejercicio #${state.exerciseCount}`;
+      document.getElementById('exercisePromptText').innerHTML =
+        `Dado un sistema con bloques de <strong class="math-font">${fmtBytes(d.tBlock)}</strong>, inodos con <strong class="math-font">P_D = ${fmtInt(d.PD)}</strong> punteros directos y hasta <strong class="math-font">M_max = ${d.Mmax}</strong> niveles de indirección, calcula <strong class="math-font">n_B</strong>, <strong class="math-font">mín(M)</strong>, <strong class="math-font">B_índices</strong> y <strong class="math-font">P_usados</strong> (o indica si produce <code class="font-mono font-bold">EFBIG</code>) para ${fileStatement}.`;
+
+      showToast(`Ejercicio #${state.exerciseCount} generado · Resultados ocultos`);
+    }
+
+    function unlockStepUpTo(stepNum) {
+      state.revealedSteps = Math.max(state.revealedSteps, Math.min(state.totalStepsCount, stepNum));
+      if (state.revealedSteps >= state.totalStepsCount) {
+        state.diagramRevealedInExercise = true;
+      }
+      recalculate();
+      if (state.revealedSteps >= state.totalStepsCount) {
+        showToast('Solución completa desbloqueada');
+      } else {
+        showToast(`Paso ${state.revealedSteps} de ${state.totalStepsCount} desbloqueado`);
+      }
+    }
+
+    function toggleExerciseDiagram() {
+      state.diagramRevealedInExercise = !state.diagramRevealedInExercise;
+      recalculate();
+      showToast(state.diagramRevealedInExercise ? 'Diagrama visible' : 'Diagrama oculto');
+    }
+
+    function exitExerciseMode(notify = true) {
+      state.exerciseMode = false;
+      state.revealedSteps = state.totalStepsCount;
+      state.diagramRevealedInExercise = true;
+      recalculate();
+      if (notify) showToast('Has salido del Modo Ejercicio');
+    }
+
+    document.getElementById('btnExerciseMode').addEventListener('click', () => {
+      if (!state.exerciseMode) {
+        generateRandomExercise();
+      } else {
+        document.getElementById('exercisePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+
+    document.getElementById('btnNewExercise').addEventListener('click', generateRandomExercise);
+
+    document.getElementById('btnUnlockNextHint').addEventListener('click', () => {
+      unlockStepUpTo(state.revealedSteps + 1);
+    });
+
+    document.getElementById('btnToggleExerciseDiagram').addEventListener('click', toggleExerciseDiagram);
+
+    document.getElementById('btnRevealAllExercise').addEventListener('click', () => {
+      unlockStepUpTo(state.totalStepsCount);
+    });
+
+    document.getElementById('btnExitExercise').addEventListener('click', () => exitExerciseMode(true));
+
+    function setExerciseInputStatus(inputEl, status) {
+      if (!inputEl) return;
+      const neutralClasses = ['border-slate-300', 'dark:border-slate-700', 'bg-slate-50', 'dark:bg-slate-900', 'text-slate-800', 'dark:text-slate-100', 'focus:ring-[#194178]'];
+      const errorClasses = ['border-red-500', 'dark:border-red-500', 'bg-red-50', 'dark:bg-red-950/60', 'text-red-900', 'dark:text-red-200', 'ring-2', 'ring-red-500/20', 'focus:ring-red-500'];
+      const okClasses = ['border-emerald-500', 'dark:border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-900', 'dark:text-emerald-200', 'ring-2', 'ring-emerald-500/20', 'focus:ring-emerald-500'];
+
+      inputEl.classList.remove(...neutralClasses, ...errorClasses, ...okClasses);
+      if (status === 'error') {
+        inputEl.classList.add(...errorClasses);
+      } else if (status === 'ok') {
+        inputEl.classList.add(...okClasses);
+      } else {
+        inputEl.classList.add(...neutralClasses);
+      }
+    }
+
+    ['guessNb', 'guessMinM', 'guessBind', 'guessPused'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.addEventListener('input', () => setExerciseInputStatus(inp, 'neutral'));
+      }
+    });
+
+    document.getElementById('btnCheckExercise').addEventListener('click', () => {
+      const d = computeInodeMetrics();
+      const fb = document.getElementById('exerciseFeedback');
+      const guessEfbig = document.getElementById('chkGuessEfbig').checked;
+
+      const parseGuess = (id) => {
+        const raw = document.getElementById(id).value.trim().replace(/\./g, '');
+        return raw === '' ? null : parseInt(raw, 10);
+      };
+
+      const gNb = parseGuess('guessNb');
+      const gMinM = parseGuess('guessMinM');
+      const gBind = parseGuess('guessBind');
+      const gPused = parseGuess('guessPused');
+
+      fb.classList.remove(
+        'hidden',
+        'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300',
+        'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800',
+        'bg-red-50', 'text-red-800', 'border-red-300',
+        'dark:bg-red-950/50', 'dark:text-red-200', 'dark:border-red-800',
+        'bg-amber-50', 'text-amber-900', 'border-amber-300',
+        'dark:bg-amber-950/50', 'dark:text-amber-200', 'dark:border-amber-800'
+      );
+
+      if (d.isEfbig) {
+        ['guessNb', 'guessMinM', 'guessBind', 'guessPused'].forEach(id => setExerciseInputStatus(document.getElementById(id), 'neutral'));
+        if (guessEfbig) {
+          fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300', 'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800');
+          fb.innerHTML = '✅ <strong>¡Correcto!</strong> Efectivamente este fichero supera la capacidad máxima del inodo (<span class="math-font">n_B &gt; B_datos</span>) y devuelve <code class="font-mono font-bold">EFBIG</code>.';
+          unlockStepUpTo(state.totalStepsCount);
+        } else {
+          fb.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-300', 'dark:bg-red-950/50', 'dark:text-red-200', 'dark:border-red-800');
+          fb.innerHTML = '❌ <strong>Revisa la capacidad máxima:</strong> calcula <span class="math-font">n_B</span> y compáralo con <span class="math-font">B_datos,max</span> del inodo. ¿Cabe realmente el fichero?';
+        }
+        return;
+      }
+
+      if (guessEfbig) {
+        fb.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-300', 'dark:bg-red-950/50', 'dark:text-red-200', 'dark:border-red-800');
+        fb.innerHTML = '❌ <strong>No produce EFBIG:</strong> el fichero sí cabe dentro de los <span class="math-font">M_max</span> niveles del inodo. Desmarca la casilla e intenta calcular los valores.';
+        return;
+      }
+
+      const checks = [
+        { id: 'guessNb', label: 'n_B', ok: gNb === Math.round(d.nB), entered: gNb !== null },
+        { id: 'guessMinM', label: 'mín(M)', ok: gMinM === d.minM, entered: gMinM !== null },
+        { id: 'guessBind', label: 'B_índices', ok: gBind === Math.round(d.Bindices), entered: gBind !== null },
+        { id: 'guessPused', label: 'P_usados', ok: gPused === Math.round(d.Pused), entered: gPused !== null },
+      ];
+
+      if (!checks.some(c => c.entered)) {
+        checks.forEach(c => setExerciseInputStatus(document.getElementById(c.id), 'neutral'));
+        fb.classList.add('bg-amber-50', 'text-amber-900', 'border', 'border-amber-300', 'dark:bg-amber-950/50', 'dark:text-amber-200', 'dark:border-amber-800');
+        fb.textContent = '⚠️ Rellena al menos uno de los campos (n_B, mín(M), B_índices o P_usados) antes de comprobar.';
+        return;
+      }
+
+      checks.forEach(c => {
+        const inp = document.getElementById(c.id);
+        if (!c.entered) {
+          setExerciseInputStatus(inp, 'neutral');
+        } else {
+          setExerciseInputStatus(inp, c.ok ? 'ok' : 'error');
+        }
+      });
+
+      const allEnteredCorrect = checks.filter(c => c.entered).every(c => c.ok);
+      const allFourCorrect = checks.every(c => c.ok);
+
+      if (allFourCorrect) {
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300', 'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800');
+        fb.innerHTML = '🎉 <strong>¡Pleno! Todos los valores son exactos.</strong>';
+        unlockStepUpTo(state.totalStepsCount);
+      } else if (allEnteredCorrect) {
+        fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300', 'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800');
+        fb.innerHTML = '👍 <strong>Bien encaminado:</strong> los campos rellenados son correctos. Completa el resto para terminar el ejercicio.';
+      } else {
+        fb.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-300', 'dark:bg-red-950/50', 'dark:text-red-200', 'dark:border-red-800');
+        fb.innerHTML = '🔎 <strong>Revisa las casillas marcadas en rojo.</strong> Puedes desbloquear una pista paso a paso si te atascas.';
+      }
+    });
+
+    // =========================================================================
+    // TUTOR IA CON GEMINI API (CON CONTEXTO DEL INODO Y BACKOFF EXPONENCIAL)
+    // =========================================================================
+    const aiHistory = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function cleanMathSymbols(expr) {
+      return expr
+        .replace(/\\lceil\s*/g, '⌈')
+        .replace(/\s*\\rceil/g, '⌉')
+        .replace(/\\lfloor\s*/g, '⌊')
+        .replace(/\s*\\rfloor/g, '⌋')
+        .replace(/\\cdot/g, '·')
+        .replace(/\\times/g, '×')
+        .replace(/\\le/g, '≤')
+        .replace(/\\ge/g, '≥')
+        .replace(/\\neq/g, '≠')
+        .replace(/\\approx/g, '≈')
+        .replace(/\\Rightarrow/g, '⇒')
+        .replace(/\\rightarrow/g, '→')
+        .replace(/\\sum_\{([^}]+)\}\^\{([^}]+)\}/g, 'Σ($1..$2)')
+        .replace(/\\sum/g, 'Σ')
+        .replace(/\\log_\{([^}]+)\}/g, 'log_$1')
+        .replace(/\\log/g, 'log')
+        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1 / $2)')
+        .replace(/\\text\{([^}]+)\}/g, '$1')
+        .replace(/\\mathrm\{([^}]+)\}/g, '$1')
+        .replace(/\\left|\\right/g, '')
+        .replace(/_\{([^}]+)\}/g, '_$1')
+        .replace(/\^\{([^}]+)\}/g, '^$1')
+        .replace(/[{}]/g, '')
+        .trim();
+    }
+
+    function formatAiText(rawText) {
+      // Extraer bloques matemáticos $$...$$ antes de escapar HTML
+      const blockMaths = [];
+      let text = String(rawText).replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+        const idx = blockMaths.push(cleanMathSymbols(expr)) - 1;
+        return `@@BLOCKMATH_${idx}@@`;
+      });
+
+      // Extraer matemáticas en línea $...$
+      const inlineMaths = [];
+      text = text.replace(/\$([^\n$]+?)\$/g, (_, expr) => {
+        const idx = inlineMaths.push(cleanMathSymbols(expr)) - 1;
+        return `@@INLINEMATH_${idx}@@`;
+      });
+
+      let safe = escapeHtml(text);
+
+      // Encabezados Markdown (### Título, ## Título, # Título)
+      safe = safe.replace(/^#{1,4}\s+(.+)$/gm, '<div class="font-bold text-[#194178] dark:text-blue-300 mt-2.5 mb-1 text-sm">$1</div>');
+
+      // Listas con viñetas (- elemento o * elemento)
+      safe = safe.replace(/^[\-\*]\s+(.+)$/gm, '<div class="pl-3 relative my-0.5"><span class="absolute left-0 text-[#194178] dark:text-blue-400">•</span>$1</div>');
+
+      // Negritas y código en línea
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/`([^`]+)`/g, '<span class="math-font px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#194178] dark:text-blue-300 text-xs">$1</span>');
+
+      // Restaurar matemáticas en línea con tipografía math-font (igual que T_bloque)
+      safe = safe.replace(/@@INLINEMATH_(\d+)@@/g, (_, idx) => {
+        const styled = styleMathBrackets(escapeHtml(inlineMaths[idx]));
+        return `<span class="math-font font-semibold text-[#194178] dark:text-blue-300 px-1 py-0.5 rounded bg-slate-100/80 dark:bg-slate-800/80 text-xs">${styled}</span>`;
+      });
+
+      // Restaurar bloques matemáticos con tarjetas monoespaciadas tipo Paso 1..4
+      safe = safe.replace(/@@BLOCKMATH_(\d+)@@/g, (_, idx) => {
+        const styled = styleMathBrackets(escapeHtml(blockMaths[idx])).replace(/\n/g, '<br>');
+        return `<div class="my-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 math-font text-xs text-slate-800 dark:text-slate-100 overflow-x-auto">${styled}</div>`;
+      });
+
+      safe = safe.replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+      safe = safe.replace(/<\/div><br>/g, '</div>');
+      return safe;
+    }
+
+    function appendAiBubble(role, htmlContent, isLoading = false) {
+      const container = document.getElementById('aiChatMessages');
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex items-start justify-end gap-2.5' : 'flex items-start gap-2.5';
+
+      if (role === 'user') {
+        wrap.innerHTML = `
+          <div class="rounded-xl bg-[#194178] text-white px-3.5 py-2.5 max-w-[85%] leading-relaxed shadow-xs">
+            ${escapeHtml(htmlContent)}
+          </div>
+          <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold text-xs shrink-0">Tú</div>
+        `;
+      } else {
+        wrap.innerHTML = `
+          <div class="w-7 h-7 rounded-lg bg-[#194178] text-white flex items-center justify-center font-bold text-xs shrink-0">IA</div>
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 max-w-[90%] text-slate-700 dark:text-slate-200 leading-relaxed">
+            ${isLoading ? '<span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-2 h-2 rounded-full bg-[#194178] animate-bounce"></span>Pensando explicación...</span>' : formatAiText(htmlContent)}
+          </div>
+        `;
+      }
+
+      container.appendChild(wrap);
+      container.scrollTop = container.scrollHeight;
+      return wrap;
+    }
+
+    async function callGeminiTutor(userQuestion) {
+      const d = computeInodeMetrics();
+      const apiKey = state.customApiKey.trim();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const exerciseInstruction = state.exerciseMode && state.revealedSteps < state.totalStepsCount
+        ? `IMPORTANTE: El alumno está ahora mismo en MODO EJERCICIO (solo ha desbloqueado ${state.revealedSteps} de ${state.totalStepsCount} pasos). NO le des directamente las cifras finales de los pasos que aún no ha desbloqueado; guíale con las fórmulas, el razonamiento y pistas claras para que lo calcule él mismo.`
+        : `El alumno puede ver la solución completa, así que puedes explicar libremente tanto las fórmulas como los números exactos del caso actual.`;
+
+      const systemPrompt = `Eres un profesor auxiliar de Sistemas Operativos (UPM · ETSISI) especializado en sistemas de ficheros basados en inodos (estilo UNIX).
+Responde en español, de forma clara, didáctica, concisa y usando la notación exacta de esta calculadora:
+- NO uses sintaxis LaTeX con barras invertidas (como \\frac, \\lceil, \\log) ni almohadillas ###; escribe las fórmulas limpias usando Unicode (⌈ ⌉, ⌊ ⌋, log_2, P_I^m, Σ) y encierra expresiones clave entre $...$ o bloques entre $$...$$ si quieres destacar una ecuación.
+- T_f: tamaño del fichero, T_bloque: tamaño de bloque, n_B = ⌈T_f / T_bloque⌉
+- P_D: punteros directos, P_I = ⌊T_bloque / T_puntero⌋: factor de ramificación, M_max: niveles máximos
+- B_datos = P_D + Σ(m=1..M_max) P_I^m
+- mín(M) = ⌈log_{P_I}((n_B - P_D)*(P_I - 1) + P_I) - 1⌉
+- R = (n_B - P_D) - Σ(m=1..M-1) P_I^m
+- B_índices = bloques de niveles llenos + Σ(k=1..M) ⌈R / P_I^k⌉
+- P_usados = n_B + B_índices, P_sobran = (B_índices * P_I) - (n_B - P_D + B_índices - M)
+
+Estado matemático actual en pantalla:
+- T_f = ${fmtBytes(d.Tf)} (${fmtInt(d.Tf)} B), T_bloque = ${fmtBytes(d.tBlock)} (${fmtInt(d.tBlock)} B)
+- P_D = ${fmtInt(d.PD)}, P_I = ${fmtInt(d.PI)}, M_max = ${d.Mmax}
+- n_B = ${fmtInt(d.nB)}, B_datos_max = ${fmtInt(d.BdatosMax)}, isEfbig = ${d.isEfbig}
+- mín(M) = ${d.minM}, R = ${fmtInt(d.R)}, B_índices = ${fmtInt(d.Bindices)}, P_usados = ${fmtInt(d.Pused)}, P_sobran = ${fmtInt(d.Psobran)}
+
+${exerciseInstruction}`;
+
+      aiHistory.push({ role: 'user', parts: [{ text: userQuestion }] });
+
+      const payload = {
+        contents: aiHistory.slice(-8),
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+              await new Promise(res => setTimeout(res, delays[attempt]));
+              continue;
+            }
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!replyText) {
+            throw new Error('Respuesta vacía del modelo');
+          }
+
+          aiHistory.push({ role: 'model', parts: [{ text: replyText }] });
+          return replyText;
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+            continue;
+          }
+          aiHistory.pop();
+          return 'No se pudo conectar con Gemini en este momento. Si estás abriendo este archivo HTML en local fuera de la plataforma, pulsa en «API Key opcional (uso local)» arriba para introducir una clave gratuita de Google AI Studio.';
+        }
+      }
+    }
+
+    async function handleSendAiQuestion(questionText) {
+      const clean = questionText.trim();
+      if (!clean) return;
+
+      const input = document.getElementById('aiUserPrompt');
+      const btn = document.getElementById('btnSendAiPrompt');
+      input.value = '';
+      input.disabled = true;
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+
+      appendAiBubble('user', clean);
+      const loadingBubble = appendAiBubble('model', '', true);
+
+      const answer = await callGeminiTutor(clean);
+      loadingBubble.remove();
+      appendAiBubble('model', answer, false);
+
+      input.disabled = false;
+      btn.disabled = false;
+      btn.classList.remove('opacity-60', 'cursor-not-allowed');
+      input.focus();
+    }
+
+    document.getElementById('aiChatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleSendAiQuestion(document.getElementById('aiUserPrompt').value);
+    });
+
+    document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        handleSendAiQuestion(btn.textContent.trim());
+      });
+    });
+
+    document.getElementById('btnToggleApiKeyBox').addEventListener('click', () => {
+      document.getElementById('customApiKeyBox').classList.toggle('hidden');
+    });
+
+    document.getElementById('btnSaveCustomKey').addEventListener('click', () => {
+      state.customApiKey = document.getElementById('customGeminiKey').value.trim();
+      document.getElementById('customApiKeyBox').classList.add('hidden');
+      showToast(state.customApiKey ? 'Clave personalizada guardada para esta sesión' : 'Se usará la conexión por defecto');
+    });
+
+    // Detectar preferencia de tema del sistema y calcular al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('iconSun').classList.remove('hidden');
+        document.getElementById('iconMoon').classList.add('hidden');
+      }
+      initCustomSelects();
+      recalculate();
+      syncAllCustomSelects();
+    });
+  </script>
+</body>
+</html>
