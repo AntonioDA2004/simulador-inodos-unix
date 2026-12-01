@@ -44,17 +44,17 @@ El proyecto está contenido íntegramente en un único archivo `index.html` sin 
 1. Descarga o clona este repositorio:
 
    ```bash
-   git clone https://github.com/AntonioDA2004/simulador-inodos-unix.git
+   git clone [https://github.com/AntonioDA2004/simulador-inodos-unix.git](https://github.com/AntonioDA2004/simulador-inodos-unix.git)
    ```
 
 2. Haz doble clic sobre `index.html` para abrirlo en tu navegador habitual.
 
-### Configuración opcional del Tutor IA en local
+### Configuración del Tutor IA (Gemini)
 
-Si abres `index.html` desde tu ordenador en local y quieres utilizar el chat del **Tutor IA**:
+Para utilizar el chat del **Tutor IA** (tanto desde GitHub Pages como en local):
 
 1. Obtén una clave gratuita en [Google AI Studio](https://aistudio.google.com/).
-2. Pulsa el botón **`API Key opcional (uso local)`** en el apartado 4 de la web y pega tu clave (se guarda únicamente en la memoria de la sesión actual de tu navegador).
+2. Pulsa el botón **`Configurar API Key`** en el apartado 4 de la web y pega tu clave (se guarda únicamente en la memoria de la sesión actual de tu navegador).
 
 ## 📐 Resumen de fórmulas implementadas
 

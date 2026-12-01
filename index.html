@@ -354,7 +354,7 @@
                 4,0039 TB
               </div>
               <div id="maxFileBlocksDisplay" class="text-[11px] text-slate-500 dark:text-slate-400 math-font mt-0.5">
-                B_datos,max = 1.074.791.436 bloques (4.402.345.721.856 B)
+                B_datos_max = 1.074.791.436 bloques (4.402.345.721.856 B)
               </div>
             </div>
             <button type="button" id="btnApplyMaxFile" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 dark:bg-slate-900 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-600 shadow-xs transition cursor-pointer">
@@ -485,17 +485,17 @@
         </div>
 
         <button id="btnToggleApiKeyBox" type="button" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition cursor-pointer">
-          API Key opcional (uso local)
+          Configurar API Key
         </button>
       </div>
 
-      <!-- CONFIGURACIÓN OPCIONAL PARA USO DESCARGADO LOCAL -->
+      <!-- CONFIGURACIÓN DE API KEY DE GOOGLE AI STUDIO -->
       <div id="customApiKeyBox" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2">
         <p class="text-slate-600 dark:text-slate-300">
-          En esta plataforma funciona automáticamente sin configurar nada. Si descargas este archivo <code class="font-mono">index.html</code> y lo abres localmente en tu ordenador, puedes pegar aquí tu clave gratuita de <span class="font-semibold">Google AI Studio</span>:
+          Para usar el Tutor IA desde la web o en local, pega aquí tu clave gratuita de <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" class="font-semibold underline text-[#194178] dark:text-blue-300">Google AI Studio</a> (se guarda únicamente en la memoria de la sesión actual de tu navegador):
         </p>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="customGeminiKey" type="password" placeholder="AIzaSy... (opcional, solo para uso local fuera de Canvas)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          <input id="customGeminiKey" type="password" placeholder="Pega aquí tu API Key de Google AI Studio (AIzaSy...)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#194178]" />
           <button id="btnSaveCustomKey" type="button" class="px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white font-semibold transition cursor-pointer shrink-0">
             Guardar clave
           </button>
@@ -1030,11 +1030,11 @@
           : (d.nB <= d.PD ? `Libres en inodo: ${fmtInt(d.PD - d.nB)}` : `Sobran: ${formatCompact(d.Psobran, 'html')} en índices`))
         : 'Desbloquea Paso 4';
 
-      // Actualizar panel de tamaño máximo direccionable (T_f,max)
+      // Actualizar panel de tamaño máximo direccionable (T_f_max)
       el.maxFileSizeDisplay.textContent = (!state.exerciseMode || state.revealedSteps >= 2) ? fmtBytes(d.TfMax) : '🔒 Oculto en ejercicio';
       el.maxFileBlocksDisplay.textContent = (!state.exerciseMode || state.revealedSteps >= 2)
-        ? `B_datos,max = ${fmtInt(d.BdatosMax)} ${plural(d.BdatosMax, 'bloque', 'bloques')} (${fmtInt(d.TfMax)} B)`
-        : 'Calcula B_datos,max con las fórmulas del inodo';
+        ? `B_datos_max = ${fmtInt(d.BdatosMax)} ${plural(d.BdatosMax, 'bloque', 'bloques')} (${fmtInt(d.TfMax)} B)`
+        : 'Calcula B_datos_max con las fórmulas del inodo';
       const powersTerms = [];
       for (let m = 1; m <= d.Mmax; m++) {
         powersTerms.push(`${fmtInt(d.PI)}^${m}`);
@@ -2202,7 +2202,7 @@
           unlockStepUpTo(state.totalStepsCount);
         } else {
           fb.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-300', 'dark:bg-red-950/50', 'dark:text-red-200', 'dark:border-red-800');
-          fb.innerHTML = '❌ <strong>Revisa la capacidad máxima:</strong> calcula <span class="math-font">n_B</span> y compáralo con <span class="math-font">B_datos,max</span> del inodo. ¿Cabe realmente el fichero?';
+          fb.innerHTML = '❌ <strong>Revisa la capacidad máxima:</strong> calcula <span class="math-font">n_B</span> y compáralo con <span class="math-font">B_datos_max</span> del inodo. ¿Cabe realmente el fichero?';
         }
         return;
       }
@@ -2364,8 +2364,13 @@
     }
 
     async function callGeminiTutor(userQuestion) {
-      const d = computeInodeMetrics();
       const apiKey = state.customApiKey.trim();
+      if (!apiKey) {
+        document.getElementById('customApiKeyBox').classList.remove('hidden');
+        return 'Para usar el Tutor IA, pulsa en **«Configurar API Key»** arriba a la derecha e introduce tu clave gratuita de Google AI Studio.';
+      }
+
+      const d = computeInodeMetrics();
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
       const exerciseInstruction = state.exerciseMode && state.revealedSteps < state.totalStepsCount
@@ -2431,7 +2436,7 @@ ${exerciseInstruction}`;
             continue;
           }
           aiHistory.pop();
-          return 'No se pudo conectar con Gemini en este momento. Si estás abriendo este archivo HTML en local fuera de la plataforma, pulsa en «API Key opcional (uso local)» arriba para introducir una clave gratuita de Google AI Studio.';
+          return 'No se pudo conectar con Gemini. Pulsa en **«Configurar API Key»** arriba a la derecha y verifica que tu clave gratuita de Google AI Studio sea válida.';
         }
       }
     }
@@ -2478,7 +2483,7 @@ ${exerciseInstruction}`;
     document.getElementById('btnSaveCustomKey').addEventListener('click', () => {
       state.customApiKey = document.getElementById('customGeminiKey').value.trim();
       document.getElementById('customApiKeyBox').classList.add('hidden');
-      showToast(state.customApiKey ? 'Clave personalizada guardada para esta sesión' : 'Se usará la conexión por defecto');
+      showToast(state.customApiKey ? 'API Key guardada para esta sesión' : 'API Key eliminada');
     });
 
     // Detectar preferencia de tema del sistema y calcular al cargar
