@@ -44,7 +44,7 @@ El proyecto está contenido íntegramente en un único archivo `index.html` sin 
 1. Descarga o clona este repositorio:
 
    ```bash
-   git clone [https://github.com/AntonioDA2004/simulador-inodos-unix.git](https://github.com/AntonioDA2004/simulador-inodos-unix.git)
+   git clone https://github.com/AntonioDA2004/simulador-inodos-unix.git
    ```
 
 2. Haz doble clic sobre `index.html` para abrirlo en tu navegador habitual.
@@ -56,7 +56,12 @@ Para utilizar el chat del **Tutor IA** (tanto desde GitHub Pages como en local):
 1. Obtén una clave gratuita en [Google AI Studio](https://aistudio.google.com/).
 2. Pulsa el botón **`Configurar API Key`** en el apartado 4 de la web y pega tu clave (se guarda únicamente en la memoria de la sesión actual de tu navegador).
 
-## 📐 Resumen de fórmulas implementadas
+## 📐 Fundamentación Matemática y Fórmulas Implementadas
+
+Todo el motor de cálculo de la aplicación está respaldado y demostrado formalmente paso a paso en el documento adjunto del repositorio:
+
+📄 **[Ver desarrollo y demostración matemática completa (Sistemas_Operativos.pdf)](./Sistemas_Operativos.pdf)**  
+*Incluye las deducciones de cada ecuación y los ejercicios resueltos precargados en la barra superior de la calculadora.*
 
 | Magnitud | Fórmula |
 | :--- | :--- |
