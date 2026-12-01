@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calculadora de Niveles de Indirección en Inodos — Sistemas Operativos (UPM - ETSISI)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Math&display=swap" rel="stylesheet">
@@ -114,9 +115,128 @@
       width: auto !important;
       height: auto !important;
     }
+    /* Animación clean con efecto muelle (spring) para los iconos Sol / Luna */
+    .theme-icon {
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform, opacity;
+    }
+    .theme-icon.is-active {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+    .theme-icon.sun-hidden {
+      opacity: 0;
+      transform: rotate(-110deg) scale(0.4);
+    }
+    .theme-icon.moon-hidden {
+      opacity: 0;
+      transform: rotate(110deg) scale(0.4);
+    }
+
+    /* Transición de tema con fronteras redondeadas orgánicas multi-velocidad */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) {
+      z-index: 1;
+    }
+    ::view-transition-new(root) {
+      z-index: 2;
+    }
+    html.is-wiping::view-transition-new(root) {
+      clip-path: url(#themeWipeClip);
+    }
+
+    /* Mantiene el botón flotando por encima del barrido para que se vea girar el logo */
+    #btnTheme {
+      view-transition-name: theme-toggle-btn;
+    }
+    ::view-transition-group(theme-toggle-btn) {
+      z-index: 10;
+    }
+    /* Micro-animaciones táctiles para botones e iconos */
+    @keyframes iconWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-14deg) scale(1.12); }
+      50% { transform: rotate(12deg) scale(1.15); }
+      75% { transform: rotate(-6deg) scale(1.08); }
+    }
+    @keyframes arrowBounceDown {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(3px); }
+      75% { transform: translateY(-1px); }
+    }
+    @keyframes paperPlaneFly {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(3px, -2px) scale(1.12); }
+    }
+    .btn-anim {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease,
+                  border-color 0.2s ease;
+    }
+    .btn-anim:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+    .btn-anim:not(:disabled):active {
+      transform: translateY(0) scale(0.97);
+    }
+    .btn-shine::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(115deg, transparent 0%, rgba(255,255,255,0.42) 50%, transparent 100%);
+      transform: skewX(-20deg);
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .btn-shine:not(:disabled):hover::after {
+      left: 150%;
+    }
+    .group:hover .anim-wiggle {
+      animation: iconWiggle 0.55s ease-in-out;
+    }
+    .group:hover .anim-down {
+      animation: arrowBounceDown 0.5s ease-in-out;
+    }
+    .group:hover .anim-fly {
+      animation: paperPlaneFly 0.45s ease-in-out;
+    }
+    .group:hover .anim-spin-half {
+      transform: rotate(180deg);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .anim-spin-half {
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .group:hover .anim-pop {
+      transform: scale(1.16) rotate(-6deg);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .anim-pop {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
-<body class="w-full bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col overflow-x-hidden">
+<body class="w-full bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+<!-- SVG OCULTO PARA LA MÁSCARA DE FRONTERA REDONDEADA ORGÁNICA -->
+<svg width="0" height="0" class="fixed pointer-events-none" aria-hidden="true">
+  <defs>
+    <clipPath id="themeWipeClip" clipPathUnits="userSpaceOnUse">
+      <path id="themeWipePath" d="" />
+    </clipPath>
+  </defs>
+</svg>
 
 <!-- CABECERA ACADÉMICA -->
 <header class="w-full min-w-0 bg-[#194178] text-white shadow-md border-b border-blue-900">
@@ -134,22 +254,22 @@
     </div>
 
     <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 w-full sm:w-auto shrink-0">
-      <button id="btnExerciseMode" type="button" class="w-full sm:w-auto h-10 sm:h-9 justify-center px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+      <button id="btnExerciseMode" type="button" class="group btn-anim btn-shine w-full sm:w-auto h-10 sm:h-9 justify-center px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 hover:shadow-md hover:shadow-amber-500/25 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+        <svg class="w-4 h-4 shrink-0 anim-wiggle" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
         <span id="btnExerciseModeLabel">Modo Ejercicio</span>
       </button>
       <div class="flex items-center justify-center gap-2 w-full sm:w-auto">
-        <button id="btnCopySummary" type="button" class="flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/20 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+        <button id="btnCopySummary" type="button" class="group btn-anim flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 hover:border-white/40 hover:shadow-md text-white text-xs sm:text-sm font-medium border border-white/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0 anim-pop" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
           <span>Copiar<span class="hidden lg:inline"> resultado</span></span>
         </button>
-        <button id="btnDownloadTxt" type="button" class="flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/20 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+        <button id="btnDownloadTxt" type="button" class="group btn-anim flex-1 sm:flex-initial h-10 sm:h-9 justify-center px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 hover:border-white/40 hover:shadow-md text-white text-xs sm:text-sm font-medium border border-white/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0 anim-down" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
           <span>Descargar<span class="hidden lg:inline"> resultado</span></span>
         </button>
-        <button id="btnTheme" type="button" aria-label="Cambiar tema" class="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer shrink-0">
-          <svg id="iconSun" class="w-4 h-4 sm:w-5 sm:h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-          <svg id="iconMoon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        <button id="btnTheme" type="button" aria-label="Cambiar tema día / noche" class="btn-anim relative w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 hover:border-white/40 hover:shadow-md text-white border border-white/20 cursor-pointer shrink-0">
+          <svg id="iconSun" class="theme-icon sun-hidden w-4 h-4 sm:w-5 sm:h-5 absolute pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          <svg id="iconMoon" class="theme-icon is-active w-4 h-4 sm:w-5 sm:h-5 absolute pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
         </button>
       </div>
     </div>
@@ -172,22 +292,22 @@
       <p class="text-xs text-slate-500 dark:text-slate-400">Carga al instante cualquiera de los casos resueltos en el PDF o prueba el desbordamiento EFBIG.</p>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 auto-rows-fr gap-2">
-      <button type="button" onclick="applyPreset('ex1')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+      <button type="button" onclick="applyPreset('ex1')" class="btn-anim btn-shine w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:hover:border-blue-500/50 dark:text-blue-300 dark:border-slate-700 cursor-pointer leading-snug">
         <span>1. Ejemplo 1 PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="whitespace-nowrap">161 KB</span>, <span class="math-font whitespace-nowrap">M = 1</span>)</span>
       </button>
-      <button type="button" onclick="applyPreset('ex2')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+      <button type="button" onclick="applyPreset('ex2')" class="btn-anim btn-shine w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:hover:border-blue-500/50 dark:text-blue-300 dark:border-slate-700 cursor-pointer leading-snug">
         <span>2. Ejemplo 2 PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">T_disco = 8 GB</span>)</span>
       </button>
-      <button type="button" onclick="applyPreset('m3')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+      <button type="button" onclick="applyPreset('m3')" class="btn-anim btn-shine w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:hover:border-blue-500/50 dark:text-blue-300 dark:border-slate-700 cursor-pointer leading-snug">
         <span>3. Caso <span class="math-font whitespace-nowrap">M = 3</span> PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">n_B = 135</span>, <span class="math-font whitespace-nowrap">P_I = 10</span>)</span>
       </button>
-      <button type="button" onclick="applyPreset('m4')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+      <button type="button" onclick="applyPreset('m4')" class="btn-anim btn-shine w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:hover:border-blue-500/50 dark:text-blue-300 dark:border-slate-700 cursor-pointer leading-snug">
         <span>4. Caso <span class="math-font whitespace-nowrap">M = 4</span> PDF<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">n_B = 1150</span>, <span class="math-font whitespace-nowrap">P_I = 10</span>)</span>
       </button>
-      <button type="button" onclick="applyPreset('m5')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer leading-snug">
+      <button type="button" onclick="applyPreset('m5')" class="btn-anim btn-shine w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:hover:border-blue-500/50 dark:text-blue-300 dark:border-slate-700 cursor-pointer leading-snug">
         <span>5. Prueba <span class="math-font whitespace-nowrap">M = 5</span><span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">P_I = 1024</span>)</span>
       </button>
-      <button type="button" onclick="applyPreset('efbig')" class="w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 dark:bg-red-950/50 dark:hover:bg-red-900/50 dark:text-red-300 dark:border-red-800 transition cursor-pointer leading-snug">
+      <button type="button" onclick="applyPreset('efbig')" class="btn-anim btn-shine w-full h-full flex items-center justify-start lg:justify-center text-left lg:text-center px-3 lg:px-2 py-2.5 rounded-xl text-xs font-medium bg-red-50 hover:bg-red-100 hover:border-red-400 hover:shadow-sm hover:shadow-red-500/15 text-red-700 border border-red-200 dark:bg-red-950/50 dark:hover:bg-red-900/50 dark:hover:border-red-600 dark:text-red-300 dark:border-red-800 cursor-pointer leading-snug">
         <span>6. Caso Error EFBIG<span class="hidden lg:inline"><br></span><span class="lg:hidden"> </span>(<span class="math-font whitespace-nowrap">n_B = 2000</span>)</span>
       </button>
     </div>
@@ -206,22 +326,22 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button id="btnNewExercise" type="button" class="px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+        <button id="btnNewExercise" type="button" class="group btn-anim btn-shine px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] hover:shadow-md text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0 anim-spin-half" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
           <span>Nuevo aleatorio</span>
         </button>
-        <button id="btnUnlockNextHint" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+        <button id="btnUnlockNextHint" type="button" class="group btn-anim btn-shine px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 hover:shadow-md text-slate-950 text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0 anim-pop" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
           <span id="btnUnlockNextHintLabel">Desbloquear pista (0/4)</span>
         </button>
-        <button id="btnToggleExerciseDiagram" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+        <button id="btnToggleExerciseDiagram" type="button" class="group btn-anim btn-shine px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 hover:shadow-md text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0 anim-pop" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
           <span id="btnToggleExerciseDiagramLabel">Mostrar diagrama</span>
         </button>
-        <button id="btnRevealAllExercise" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+        <button id="btnRevealAllExercise" type="button" class="btn-anim btn-shine px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 hover:shadow-md text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer">
           Ver solución completa
         </button>
-        <button id="btnExitExercise" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+        <button id="btnExitExercise" type="button" class="btn-anim px-3 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium cursor-pointer">
           Salir
         </button>
       </div>
@@ -254,7 +374,7 @@
           <label for="guessPused" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 math-font mb-1">P_usados</label>
           <input id="guessPused" type="text" inputmode="numeric" placeholder="Ej. 42" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
         </div>
-        <button id="btnCheckExercise" type="button" class="col-span-2 sm:col-span-1 h-[38px] px-3 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+        <button id="btnCheckExercise" type="button" class="btn-anim btn-shine col-span-2 sm:col-span-1 h-[38px] px-3 rounded-xl bg-[#194178] hover:bg-[#25589e] hover:shadow-md text-white text-xs sm:text-sm font-semibold cursor-pointer">
           Comprobar
         </button>
       </div>
@@ -268,9 +388,18 @@
 
     <!-- PANEL DE ENTRADAS (5 COLS / 4 EN 2XL) -->
     <section class="lg:col-span-5 2xl:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-5">
-      <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
-        <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">1. Parámetros del Sistema y Fichero</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Modifica cualquier campo para recalcular las ecuaciones y redibujar el inodo.</p>
+      <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">1. Parámetros del Sistema y Fichero</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Modifica cualquier campo para recalcular las ecuaciones y redibujar el inodo.</p>
+        </div>
+        <button id="btnEasterEgg" type="button" onclick="applyPreset('easter')" title="Easter Egg: Caso frontera (mín(M) ≠ Aprox.)" aria-label="Easter Egg: Caso frontera donde mín(M) difiere de la aproximación" class="w-8 h-8 shrink-0 rounded-xl border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/70 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 flex items-center justify-center shadow-2xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer group">
+          <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 transition-transform duration-300 group-hover:rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5C7.8 2.5 5 8.2 5 13.5C5 18.2 8.1 21.5 12 21.5C15.9 21.5 19 18.2 19 13.5C19 8.2 16.2 2.5 12 2.5Z"/>
+            <path d="M5.4 12.2L8.2 14L10.8 11.8L13.4 14L16 11.8L18.6 13.6"/>
+            <path d="M6.8 17.2L9.4 16L12 17.5L14.6 16L17.2 17.2"/>
+          </svg>
+        </button>
       </div>
 
       <!-- MODO DE ENTRADA DEL FICHERO: T_f o n_B -->
@@ -278,8 +407,8 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Tamaño del fichero</label>
           <div class="w-full sm:w-auto grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
-            <button type="button" id="tabFileSize" onclick="setFileMode('size')" class="px-2.5 py-1.5 sm:py-1 rounded-lg font-medium bg-white dark:bg-slate-700 text-[#194178] dark:text-white shadow-sm cursor-pointer text-center">Tamaño (<span class="math-font">T_f</span>)</button>
-            <button type="button" id="tabFileBlocks" onclick="setFileMode('blocks')" class="px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 cursor-pointer text-center">Bloques (<span class="math-font">n_B</span>)</button>
+            <button type="button" id="tabFileSize" onclick="setFileMode('size')" class="px-2.5 py-1.5 sm:py-1 rounded-lg font-medium bg-white dark:bg-slate-700 text-[#194178] dark:text-white shadow-sm transition-all duration-200 cursor-pointer text-center">Tamaño (<span class="math-font">T_f</span>)</button>
+            <button type="button" id="tabFileBlocks" onclick="setFileMode('blocks')" class="px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all duration-200 cursor-pointer text-center">Bloques (<span class="math-font">n_B</span>)</button>
           </div>
         </div>
 
@@ -331,9 +460,9 @@
         <div class="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row sm:items-center lg:items-stretch 2xl:items-center justify-between gap-2">
           <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 shrink-0">Punteros/bloque (<span class="math-font normal-case">P_I</span>)</label>
           <div class="w-full sm:w-auto lg:w-full 2xl:w-auto grid grid-cols-3 sm:flex lg:grid 2xl:flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[11px] sm:text-xs">
-            <button type="button" id="tabPtrDirectPI" onclick="setPtrMode('directPI')" class="px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg font-medium bg-white dark:bg-slate-700 text-[#194178] dark:text-white shadow-sm cursor-pointer text-center whitespace-nowrap"><span class="math-font">P_I</span> directo</button>
-            <button type="button" id="tabPtrPointer" onclick="setPtrMode('pointer')" class="px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 cursor-pointer text-center whitespace-nowrap"><span class="math-font">T_puntero</span></button>
-            <button type="button" id="tabPtrDisk" onclick="setPtrMode('disk')" class="px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 cursor-pointer text-center whitespace-nowrap"><span class="math-font">T_disco</span></button>
+            <button type="button" id="tabPtrDirectPI" onclick="setPtrMode('directPI')" class="px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg font-medium bg-white dark:bg-slate-700 text-[#194178] dark:text-white shadow-sm transition-all duration-200 cursor-pointer text-center whitespace-nowrap"><span class="math-font">P_I</span> directo</button>
+            <button type="button" id="tabPtrPointer" onclick="setPtrMode('pointer')" class="px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all duration-200 cursor-pointer text-center whitespace-nowrap"><span class="math-font">T_puntero</span></button>
+            <button type="button" id="tabPtrDisk" onclick="setPtrMode('disk')" class="px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all duration-200 cursor-pointer text-center whitespace-nowrap"><span class="math-font">T_disco</span></button>
           </div>
         </div>
 
@@ -408,7 +537,7 @@
               B_datos_max = 1.074.791.436 bloques (4.402.345.721.856 B)
             </div>
           </div>
-          <button type="button" id="btnApplyMaxFile" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 dark:bg-slate-900 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-600 shadow-xs transition cursor-pointer">
+          <button type="button" id="btnApplyMaxFile" class="btn-anim shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 hover:border-[#194178]/50 hover:shadow-sm dark:bg-slate-900 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-600 shadow-xs cursor-pointer">
             Usar máximo
           </button>
         </div>
@@ -503,7 +632,7 @@
           <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Parcial (<span class="math-font">M</span>)</span>
           <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-300 dark:bg-slate-700 inline-block"></span> Libre</span>
         </div>
-        <button id="btnToggleSvgFit" type="button" class="px-3 py-1.5 rounded-xl bg-[#f4f7fc] hover:bg-[#e4ecf9] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-700 font-medium transition cursor-pointer">
+        <button id="btnToggleSvgFit" type="button" class="btn-anim px-3 py-1.5 rounded-xl bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:shadow-sm dark:bg-slate-800 dark:hover:bg-slate-700 text-[#194178] dark:text-blue-300 border border-[#b4c8e6] dark:border-slate-700 font-medium cursor-pointer">
           Ajustar a pantalla
         </button>
       </div>
@@ -511,7 +640,7 @@
 
     <div id="svgContainer" class="svg-scroll overflow-x-auto rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3 sm:p-4">
       <div id="svgInnerWrap" class="min-w-full w-fit flex justify-center">
-        <svg id="inodeSvg" class="block shrink-0" viewBox="0 0 980 420" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="inodeSvg" class="block shrink-0 transition-opacity duration-500" viewBox="0 0 980 420" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
     </div>
 
@@ -535,7 +664,7 @@
         </p>
       </div>
 
-      <button id="btnToggleApiKeyBox" type="button" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition cursor-pointer">
+      <button id="btnToggleApiKeyBox" type="button" class="btn-anim self-start sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 hover:shadow-xs dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium cursor-pointer">
         Configurar API Key
       </button>
     </div>
@@ -547,7 +676,7 @@
       </p>
       <div class="flex flex-col sm:flex-row gap-2">
         <input id="customGeminiKey" type="password" placeholder="Pega aquí tu API Key de Google AI Studio (AIzaSy...)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#194178]" />
-        <button id="btnSaveCustomKey" type="button" class="px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white font-semibold transition cursor-pointer shrink-0">
+        <button id="btnSaveCustomKey" type="button" class="btn-anim btn-shine px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] hover:shadow-sm text-white font-semibold cursor-pointer shrink-0">
           Guardar clave
         </button>
       </div>
@@ -555,13 +684,13 @@
 
     <!-- PREGUNTAS RÁPIDAS SUGERIDAS -->
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="ai-quick-prompt px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer">
+      <button type="button" class="ai-quick-prompt btn-anim px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 cursor-pointer">
         ¿Cómo empiezo a resolver este ejercicio paso a paso?
       </button>
-      <button type="button" class="ai-quick-prompt px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer">
+      <button type="button" class="ai-quick-prompt btn-anim px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 cursor-pointer">
         ¿Por qué se resta M en la fórmula de P_sobran?
       </button>
-      <button type="button" class="ai-quick-prompt px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 transition cursor-pointer">
+      <button type="button" class="ai-quick-prompt btn-anim px-3 py-1.5 rounded-xl text-xs font-medium bg-[#f4f7fc] hover:bg-[#e4ecf9] hover:border-[#194178]/50 hover:shadow-sm text-[#194178] border border-[#b4c8e6] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300 dark:border-slate-700 cursor-pointer">
         Diferencia entre mín(M) exacto y aproximado
       </button>
     </div>
@@ -579,9 +708,9 @@
     <!-- FORMULARIO DE PREGUNTA -->
     <form id="aiChatForm" class="flex flex-col sm:flex-row gap-2">
       <input id="aiUserPrompt" type="text" placeholder="Escribe tu duda aquí (ej. ¿Por qué el nivel M=2 absorbe P_I² bloques?)..." class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#194178]" />
-      <button id="btnSendAiPrompt" type="submit" class="px-4 py-2.5 rounded-xl bg-[#194178] hover:bg-[#25589e] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer shrink-0">
+      <button id="btnSendAiPrompt" type="submit" class="group btn-anim btn-shine px-4 py-2.5 rounded-xl bg-[#194178] hover:bg-[#25589e] hover:shadow-md text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-2 cursor-pointer shrink-0">
         <span>Preguntar a Gemini</span>
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+        <svg class="w-4 h-4 shrink-0 anim-fly" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
       </button>
     </form>
   </section>
@@ -833,6 +962,87 @@
     recalculate();
   }
 
+  function launchEasterConfetti() {
+    const eggBtn = document.getElementById('btnEasterEgg');
+    let originX = 0.5;
+    let originY = 0.35;
+
+    if (eggBtn) {
+      const rect = eggBtn.getBoundingClientRect();
+      originX = (rect.left + rect.width / 2) / window.innerWidth;
+      originY = (rect.top + rect.height / 2) / window.innerHeight;
+    }
+
+    const palette = ['#194178', '#3b82f6', '#f59e0b', '#fbbf24', '#10b981', '#6366f1'];
+
+    if (typeof window.confetti === 'function') {
+      window.confetti({
+        particleCount: 52,
+        spread: 62,
+        startVelocity: 24,
+        gravity: 0.9,
+        ticks: 160,
+        scalar: 0.85,
+        colors: palette,
+        origin: { x: originX, y: originY }
+      });
+      return;
+    }
+
+    // Respaldo ligero en Canvas puro si el CDN no estuviera disponible
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70;';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    const particles = Array.from({ length: 48 }, () => {
+      const angle = (Math.random() * 140 - 160) * (Math.PI / 180);
+      const speed = 3 + Math.random() * 6;
+      return {
+        x: originX * canvas.width,
+        y: originY * canvas.height,
+        vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
+        vy: Math.sin(angle) * speed - 2,
+        size: 5 + Math.random() * 4,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12,
+        alpha: 1
+      };
+    });
+
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.vx *= 0.98;
+        p.rot += p.vRot;
+        p.alpha -= 0.015;
+        if (p.alpha > 0) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+          ctx.restore();
+        }
+      });
+      if (alive) {
+        requestAnimationFrame(tick);
+      } else {
+        canvas.remove();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
   function applyPreset(key) {
     if (state.exerciseMode) {
       exitExerciseMode(false);
@@ -895,9 +1105,20 @@
       el.piDirectValue.value = 10;
       el.pdValue.value = 5;
       el.mMaxValue.value = 3;
+    } else if (key === 'easter') {
+      setFileMode('blocks');
+      setPtrMode('directPI');
+      el.nbDirectValue.value = 13;
+      el.tBlockValue.value = 4;
+      el.tBlockUnit.value = 1024;
+      el.piDirectValue.value = 10;
+      el.pdValue.value = 12;
+      el.mMaxValue.value = 3;
+      launchEasterConfetti();
     }
+    syncAllCustomSelects();
     recalculate();
-    showToast('Ejemplo cargado correctamente');
+    showToast(key === 'easter' ? '🥚 Easter egg: caso frontera mín(M) ≠ Aprox. cargado' : 'Ejemplo cargado correctamente');
   }
 
   function computeInodeMetrics() {
@@ -1828,12 +2049,150 @@
     showToast('Archivo .txt descargado');
   });
 
-  // Alternar modo claro / oscuro
+  // Sincronizar iconos Sol / Luna con rotación limpia
+  function syncThemeIcons(isDark) {
+    const iconSun = document.getElementById('iconSun');
+    const iconMoon = document.getElementById('iconMoon');
+    if (isDark) {
+      iconSun.classList.remove('sun-hidden');
+      iconSun.classList.add('is-active');
+      iconMoon.classList.remove('is-active');
+      iconMoon.classList.add('moon-hidden');
+    } else {
+      iconMoon.classList.remove('moon-hidden');
+      iconMoon.classList.add('is-active');
+      iconSun.classList.remove('is-active');
+      iconSun.classList.add('sun-hidden');
+    }
+  }
+
+  // Genera una curva redondeada orgánica (Catmull-Rom) donde cada zona avanza a velocidad aleatoria
+  function createOrganicWipeConfig(W, H, goingDark) {
+    const segments = 11; // 12 puntos de control a lo ancho de la pantalla
+    const padX = 80;
+    const stepX = (W + padX * 2) / segments;
+    const xs = Array.from({ length: segments + 1 }, (_, i) => -padX + i * stepX);
+
+    // Parámetros aleatorios por zona: exponentes de velocidad distintos + ondas redondeadas
+    const zones = xs.map((_, i) => ({
+      // Mayor contraste entre zonas rápidas (0.45) y zonas rezagadas (2.1)
+      speedExp: 0.45 + Math.random() * 1.65,
+      waveAmp: 35 + Math.random() * 75,
+      waveFreq: 1.4 + Math.random() * 2.2,
+      wavePhase: Math.random() * Math.PI * 2,
+      normX: i / segments
+    }));
+
+    const startY = goingDark ? -180 : H + 180;
+    const endY = goingDark ? H + 180 : -180;
+
+    return function buildPathAt(progress) {
+      let ys = zones.map(z => {
+        const localT = Math.pow(progress, z.speedExp);
+        const envelope = Math.sin(progress * Math.PI);
+        const ripple = Math.sin(z.normX * Math.PI * z.waveFreq + z.wavePhase + progress * 4.2) * z.waveAmp * envelope;
+        return startY + (endY - startY) * localT + ripple;
+      });
+
+      // Suavizado doble entre vecinos para mantener curvas 100% redondeadas
+      for (let pass = 0; pass < 2; pass++) {
+        ys = ys.map((val, i, arr) => {
+          const prev = arr[Math.max(0, i - 1)];
+          const next = arr[Math.min(arr.length - 1, i + 1)];
+          return prev * 0.25 + val * 0.5 + next * 0.25;
+        });
+      }
+
+      const tension = 0.22;
+      let curveCmds = `M ${xs[0].toFixed(1)} ${ys[0].toFixed(1)}`;
+      for (let i = 0; i < xs.length - 1; i++) {
+        const x0 = xs[Math.max(0, i - 1)], y0 = ys[Math.max(0, i - 1)];
+        const x1 = xs[i],                  y1 = ys[i];
+        const x2 = xs[i + 1],              y2 = ys[i + 1];
+        const x3 = xs[Math.min(xs.length - 1, i + 2)], y3 = ys[Math.min(ys.length - 1, i + 2)];
+
+        const cp1x = x1 + (x2 - x0) * tension;
+        const cp1y = y1 + (y2 - y0) * tension;
+        const cp2x = x2 - (x3 - x1) * tension;
+        const cp2y = y2 - (y3 - y1) * tension;
+
+        curveCmds += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+
+      const anchorY = goingDark ? -220 : H + 220;
+      return `${curveCmds} L ${(W + padX).toFixed(1)} ${anchorY} L ${(-padX).toFixed(1)} ${anchorY} Z`;
+    };
+  }
+
+  let activeWipeRaf = null;
+
+  // Alternar modo claro / oscuro con fronteras redondeadas aleatorias a distintas velocidades
   document.getElementById('btnTheme').addEventListener('click', () => {
-    const isDark = document.documentElement.classList.toggle('dark');
-    document.getElementById('iconSun').classList.toggle('hidden', !isDark);
-    document.getElementById('iconMoon').classList.toggle('hidden', isDark);
-    recalculate();
+    const htmlEl = document.documentElement;
+    const willBeDark = !htmlEl.classList.contains('dark');
+    const wipePathEl = document.getElementById('themeWipePath');
+
+    const applyThemeState = () => {
+      htmlEl.classList.toggle('dark', willBeDark);
+      recalculate();
+    };
+
+    if (document.startViewTransition && wipePathEl) {
+      if (activeWipeRaf) cancelAnimationFrame(activeWipeRaf);
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const buildPathAt = createOrganicWipeConfig(W, H, willBeDark);
+
+      wipePathEl.setAttribute('d', buildPathAt(0));
+      htmlEl.classList.add('is-wiping');
+
+      const transition = document.startViewTransition(() => {
+        applyThemeState();
+      });
+
+      requestAnimationFrame(() => syncThemeIcons(willBeDark));
+
+      transition.ready.then(() => {
+        const duration = 2200; // 2.2 segundos
+        const startTime = performance.now();
+
+        // Mantiene viva la View Transition durante los 2.2s mientras se actualiza el clipPath SVG
+        document.documentElement.animate(
+          { opacity: [1, 1] },
+          {
+            duration,
+            easing: 'linear',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+
+        function animateWipe(now) {
+          const rawT = Math.min(1, (now - startTime) / duration);
+          // Easing sinusoidal suave para que no pegue un acelerón brusco en mitad de la pantalla
+          const easedT = -(Math.cos(Math.PI * rawT) - 1) / 2;
+
+          wipePathEl.setAttribute('d', buildPathAt(easedT));
+
+          if (rawT < 1) {
+            activeWipeRaf = requestAnimationFrame(animateWipe);
+          } else {
+            activeWipeRaf = null;
+          }
+        }
+
+        activeWipeRaf = requestAnimationFrame(animateWipe);
+      });
+
+      transition.finished.finally(() => {
+        if (activeWipeRaf) cancelAnimationFrame(activeWipeRaf);
+        htmlEl.classList.remove('is-wiping');
+        wipePathEl.setAttribute('d', '');
+      });
+    } else {
+      applyThemeState();
+      syncThemeIcons(willBeDark);
+    }
   });
 
   // Cargar el tamaño máximo direccionable como entrada actual para probar el caso límite
@@ -2555,11 +2914,11 @@ ${exerciseInstruction}`;
 
   // Detectar preferencia de tema del sistema y calcular al cargar
   window.addEventListener('DOMContentLoaded', () => {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (prefersDark) {
       document.documentElement.classList.add('dark');
-      document.getElementById('iconSun').classList.remove('hidden');
-      document.getElementById('iconMoon').classList.add('hidden');
     }
+    syncThemeIcons(prefersDark);
     initCustomSelects();
     recalculate();
     syncAllCustomSelects();
