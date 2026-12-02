@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--suppress JSUnresolvedLibraryURL, SpellCheckingInspection, GrazieInspection -->
 <html lang="es" class="overflow-x-hidden">
 <head>
   <meta charset="UTF-8" />
@@ -10,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Math&display=swap" rel="stylesheet">
   <script>
+    /* global tailwind */
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -104,7 +106,7 @@
       filter: drop-shadow(0 6px 12px rgba(25, 65, 120, 0.2));
     }
     .svg-node.is-selected rect:first-of-type {
-      stroke-width: 2.5px;
+      stroke-width: 2px;
       filter: drop-shadow(0 0 8px rgba(25, 65, 120, 0.35));
     }
     .dark .svg-node:hover {
@@ -129,6 +131,7 @@
       opacity: 0;
       transform: rotate(-110deg) scale(0.4);
     }
+    /*noinspection CssUnusedSymbol*/
     .theme-icon.moon-hidden {
       opacity: 0;
       transform: rotate(110deg) scale(0.4);
@@ -146,6 +149,7 @@
     ::view-transition-new(root) {
       z-index: 2;
     }
+    /*noinspection CssUnusedSymbol*/
     html.is-wiping::view-transition-new(root) {
       clip-path: url(#themeWipeClip);
     }
@@ -228,9 +232,9 @@
     }
 
     @keyframes soapBubbleFlow {
-      0%   { background-position: 0% 50%; }
+      0%   { background-position: left center; }
       50%  { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
+      100% { background-position: left center; }
     }
     @keyframes orbShift {
       0%   { filter: hue-rotate(0deg) saturate(1.35); transform: scale(1); }
@@ -247,7 +251,7 @@
               linear-gradient(120deg,
               #ffbe0b, #ff006e, #8338ec, #3a86ff, #00f5d4, #ffbe0b) border-box;
       background-size: 240% 240%;
-      border: 1.5px solid transparent;
+      border: 2px solid transparent;
       backdrop-filter: blur(18px) saturate(180%);
       -webkit-backdrop-filter: blur(18px) saturate(180%);
       animation: soapBubbleFlow 6s ease infinite;
@@ -444,7 +448,7 @@
           <h2 class="text-base font-bold text-[#194178] dark:text-blue-400">1. Parámetros del Sistema y Fichero</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Modifica cualquier campo para recalcular las ecuaciones y redibujar el inodo.</p>
         </div>
-        <button id="btnEasterEgg" type="button" onclick="applyPreset('easter')" title="Easter Egg: Caso frontera (mín(M) ≠ Aprox.)" aria-label="Easter Egg: Caso frontera donde mín(M) difiere de la aproximación" class="w-8 h-8 shrink-0 rounded-xl border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/70 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 flex items-center justify-center shadow-2xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer group">
+        <button id="btnEasterEgg" type="button" onclick="applyPreset('easter')" title="Easter Egg: Caso frontera donde mín(M) difiere de la estimación" aria-label="Easter Egg: Caso frontera donde mín(M) difiere de la aproximación" class="w-8 h-8 shrink-0 rounded-xl border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/70 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 flex items-center justify-center shadow-2xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer group">
           <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 transition-transform duration-300 group-hover:rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2.5C7.8 2.5 5 8.2 5 13.5C5 18.2 8.1 21.5 12 21.5C15.9 21.5 19 18.2 19 13.5C19 8.2 16.2 2.5 12 2.5Z"/>
             <path d="M5.4 12.2L8.2 14L10.8 11.8L13.4 14L16 11.8L18.6 13.6"/>
@@ -464,9 +468,9 @@
         </div>
 
         <div id="inputFileSizeGroup" class="grid grid-cols-12 gap-2">
-          <input type="text" inputmode="decimal" id="tfValue" value="161" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          <input type="text" inputmode="decimal" id="tfValue" value="161" aria-label="Tamaño del fichero" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
           <div class="relative col-span-5 sm:col-span-4">
-            <select id="tfUnit" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+            <select id="tfUnit" aria-label="Unidad del tamaño del fichero" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
               <option value="1">Bytes (B)</option>
               <option value="1024" selected>KB (2^10 B)</option>
               <option value="1048576">MB (2^20 B)</option>
@@ -480,7 +484,7 @@
 
         <div id="inputFileBlocksGroup" class="hidden">
           <div class="relative">
-            <input type="text" inputmode="numeric" id="nbDirectValue" value="41" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-20 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <input type="text" inputmode="numeric" id="nbDirectValue" value="41" aria-label="Número de bloques del fichero" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-20 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
             <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 pointer-events-none">bloques</span>
           </div>
         </div>
@@ -495,7 +499,7 @@
         <div class="grid grid-cols-12 gap-2">
           <input type="text" inputmode="decimal" id="tBlockValue" value="4" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
           <div class="relative col-span-5 sm:col-span-4">
-            <select id="tBlockUnit" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+            <select id="tBlockUnit" aria-label="Unidad del tamaño del bloque" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
               <option value="1">Bytes (B)</option>
               <option value="1024" selected>KB (2^10 B)</option>
               <option value="1048576">MB (2^20 B)</option>
@@ -519,22 +523,22 @@
 
         <div id="inputPtrDirectPIGroup">
           <div class="relative">
-            <input type="text" inputmode="numeric" id="piDirectValue" value="1024" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-24 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <input type="text" inputmode="numeric" id="piDirectValue" value="1024" aria-label="Punteros por bloque" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-24 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
             <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 pointer-events-none">ptr/bloque</span>
           </div>
         </div>
 
         <div id="inputPtrPointerGroup" class="hidden">
           <div class="relative">
-            <input type="text" inputmode="numeric" id="tPtrValue" value="4" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-16 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+            <input type="text" inputmode="numeric" id="tPtrValue" value="4" aria-label="Tamaño del puntero" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 pr-16 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
             <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400 pointer-events-none">Bytes</span>
           </div>
         </div>
 
         <div id="inputPtrDiskGroup" class="hidden grid grid-cols-12 gap-2">
-          <input type="text" inputmode="decimal" id="tDiskValue" value="8" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+          <input type="text" inputmode="decimal" id="tDiskValue" value="8" aria-label="Tamaño del disco" class="col-span-7 sm:col-span-8 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#194178]" />
           <div class="relative col-span-5 sm:col-span-4">
-            <select id="tDiskUnit" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
+            <select id="tDiskUnit" aria-label="Unidad del tamaño del disco" class="appearance-none w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178]">
               <option value="1048576">MB (2^20 B)</option>
               <option value="1073741824" selected>GB (2^30 B)</option>
               <option value="1099511627776">TB (2^40 B)</option>
@@ -633,7 +637,7 @@
             <div class="math-font text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">(mín(M))</div>
           </div>
           <div id="kpiMinM" class="text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 math-font mt-1.5 truncate">1</div>
-          <div id="kpiMinMApprox" class="text-[11px] text-slate-400 mt-0.5 truncate">Aprox. grandes: 1</div>
+          <div id="kpiMinMApprox" class="text-[11px] text-slate-400 mt-0.5 truncate">Estimación: 1</div>
         </div>
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm min-w-0">
@@ -726,7 +730,7 @@
         Para usar el Tutor IA desde la web o en local, pega aquí tu clave gratuita de <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" class="font-semibold underline text-[#194178] dark:text-blue-300">Google AI Studio</a> (se guarda únicamente en la memoria de la sesión actual de tu navegador):
       </p>
       <div class="flex flex-col sm:flex-row gap-2">
-        <input id="customGeminiKey" type="password" placeholder="Pega aquí tu API Key de Google AI Studio (AIzaSy...)" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+        <input id="customGeminiKey" type="password" placeholder="Pega aquí tu API Key de Google AI Studio (AIzaSy...)" aria-label="API Key de Google AI Studio" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#194178]" />
         <button id="btnSaveCustomKey" type="button" class="btn-anim btn-shine px-3.5 py-2 rounded-xl bg-[#194178] hover:bg-[#25589e] hover:shadow-sm text-white font-semibold cursor-pointer shrink-0">
           Guardar clave
         </button>
@@ -758,7 +762,7 @@
 
     <!-- FORMULARIO DE PREGUNTA -->
     <form id="aiChatForm" class="flex flex-col sm:flex-row gap-2">
-      <input id="aiUserPrompt" type="text" placeholder="Escribe tu duda aquí (ej. ¿Por qué el nivel M=2 absorbe P_I² bloques?)..." class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#194178]" />
+      <input id="aiUserPrompt" type="text" placeholder="Escribe tu duda aquí (ej. ¿Por qué el nivel M=2 absorbe P_I² bloques?)..." aria-label="Escribe tu pregunta para el tutor IA" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#194178]" />
       <button id="btnSendAiPrompt" type="submit" class="group btn-anim btn-shine px-4 py-2.5 rounded-xl bg-[#194178] hover:bg-[#25589e] hover:shadow-md text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-2 cursor-pointer shrink-0">
         <span>Preguntar a Gemini</span>
         <svg class="w-4 h-4 shrink-0 anim-fly" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
@@ -782,6 +786,8 @@
 
 <!-- LÓGICA DE CÁLCULO Y RENDERIZADO -->
 <script>
+  /** @type {(options: object) => void} */
+  const confetti = window['confetti'];
   const state = {
     fileMode: 'size',   // 'size' | 'blocks'
     ptrMode: 'directPI', // 'directPI' | 'pointer' | 'disk'
@@ -878,6 +884,10 @@
     return `${(n / 1e6).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`;
   }
 
+  /**
+   * @param {number} n
+   * @param {number} [dec=4]
+   */
   function fmtDec(n, dec = 4) {
     if (!Number.isFinite(n)) return '∞';
     return n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: dec });
@@ -985,6 +995,7 @@
       el.tabFileSize.classList.remove(...activeCls);
       el.tabFileSize.classList.add(...inactiveCls);
     }
+    resetExerciseAttempt();
     recalculate();
   }
 
@@ -1010,6 +1021,7 @@
         item.tab.classList.add(...inactiveCls);
       }
     });
+    resetExerciseAttempt();
     recalculate();
   }
 
@@ -1026,8 +1038,8 @@
 
     const palette = ['#194178', '#3b82f6', '#f59e0b', '#fbbf24', '#10b981', '#6366f1'];
 
-    if (typeof window.confetti === 'function') {
-      window.confetti({
+    if (typeof confetti === 'function') {
+      confetti({
         particleCount: 52,
         spread: 62,
         startVelocity: 24,
@@ -1169,7 +1181,7 @@
     }
     syncAllCustomSelects();
     recalculate();
-    showToast(key === 'easter' ? '🥚 Easter egg: caso frontera mín(M) ≠ Aprox. cargado' : 'Ejemplo cargado correctamente');
+    showToast(key === 'easter' ? '🥚 Easter egg: caso frontera con estimación distinta cargado' : 'Ejemplo cargado correctamente');
   }
 
   function computeInodeMetrics() {
@@ -1192,7 +1204,7 @@
     });
     const Mmax = Math.max(1, Math.min(5, parseInt(el.mMaxValue.value, 10) || 3));
 
-    let PI = 1;
+    let PI;
     let tPtr = 4;
     let tDisk = 0;
     let NblocksDisk = 0;
@@ -1224,8 +1236,8 @@
       });
     }
 
-    let nB = 0;
-    let Tf = 0;
+    let nB;
+    let Tf;
     if (state.fileMode === 'size') {
       const rawTf = validateNumericField(el.tfValue, el.errFile, {
         allowDecimal: true,
@@ -1321,6 +1333,10 @@
 
   function recalculate() {
     const d = computeInodeMetrics();
+    state.totalStepsCount = d.nB <= d.PD ? 3 : 4;
+    if (state.revealedSteps > state.totalStepsCount) {
+      state.revealedSteps = state.totalStepsCount;
+    }
     const hideSolution = state.exerciseMode && state.revealedSteps < state.totalStepsCount;
 
     // Alerta EFBIG (oculta hasta revelar si estamos en modo ejercicio)
@@ -1334,7 +1350,7 @@
     // Actualizar tarjetas KPI (en modo ejercicio se muestran desbloqueadas según el paso alcanzado)
     const showNb = !state.exerciseMode || state.revealedSteps >= 2;
     const showMinM = !state.exerciseMode || state.revealedSteps >= 3;
-    const showBindPused = !state.exerciseMode || state.revealedSteps >= 4;
+    const showBindPused = !state.exerciseMode || state.revealedSteps >= state.totalStepsCount;
 
     el.kpiNb.innerHTML = showNb ? formatCompact(d.nB, 'html') : '🔒 ???';
     el.kpiNbSub.innerHTML = showNb ? `de ${formatCompact(d.BdatosMax, 'html')} máx` : 'Desbloquea Paso 2';
@@ -1345,19 +1361,19 @@
             : (d.isEfbig
                     ? 'text-lg sm:text-2xl font-bold text-red-600 dark:text-red-400 math-font mt-1.5 truncate'
                     : 'text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 math-font mt-1.5 truncate');
-    el.kpiMinMApprox.textContent = showMinM ? `Aprox. grandes: ${d.minMApprox}` : 'Desbloquea Paso 3';
+    el.kpiMinMApprox.textContent = showMinM ? `Estimación: ${d.minMApprox}` : 'Desbloquea Paso 3';
 
     el.kpiBind.innerHTML = showBindPused ? (d.isEfbig ? '—' : formatCompact(d.Bindices, 'html')) : '🔒 ???';
     el.kpiBindSub.innerHTML = showBindPused
             ? `<span class="math-font">P_I</span> = ${formatCompact(d.PI, 'html')} ptr/bloque`
-            : 'Desbloquea Paso 4';
+            : `Desbloquea Paso ${state.totalStepsCount}`;
 
     el.kpiPused.innerHTML = showBindPused ? (d.isEfbig ? '—' : formatCompact(d.Pused, 'html')) : '🔒 ???';
     el.kpiPfree.innerHTML = showBindPused
             ? (d.isEfbig
                     ? 'Excede capacidad'
                     : (d.nB <= d.PD ? `Libres en inodo: ${fmtInt(d.PD - d.nB)}` : `Sobran: ${formatCompact(d.Psobran, 'html')} en índices`))
-            : 'Desbloquea Paso 4';
+            : `Desbloquea Paso ${state.totalStepsCount}`;
 
     // Actualizar panel de tamaño máximo direccionable (T_f_max)
     el.maxFileSizeDisplay.textContent = (!state.exerciseMode || state.revealedSteps >= 2) ? fmtBytes(d.TfMax) : '🔒 Oculto en ejercicio';
@@ -1441,7 +1457,7 @@
               ? `<div class="mt-2.5 mr-3 p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/80 text-amber-900 dark:text-amber-200 font-sans text-[11px] sm:text-xs leading-relaxed flex items-center gap-2.5">
               ${FEEDBACK_ICONS.warning}
               <div>
-                <strong>Precaución en frontera (<span class="math-font">mín(M) ≠ Aprox.</span>):</strong> La aproximación sobrestima el nivel en <strong>+${d.minMApprox - d.minM}</strong> porque desprecia los <span class="math-font">P_D = ${fmtInt(d.PD)}</span> bloques directos (la capacidad real hasta <span class="math-font">M = ${d.minM}</span> es <span class="math-font">${fmtInt(d.PD + Array.from({length: d.minM}, (_, i) => Math.pow(d.PI, i + 1)).reduce((a, b) => a + b, 0))} ≥ ${fmtInt(d.nB)}</span>). Usa siempre la <strong>fórmula exacta</strong> en casos límite.
+                <strong>Precaución en frontera (<span class="math-font">mín(M) ≠ M_aprox</span>):</strong> La aproximación sobrestima el nivel en <strong>+${d.minMApprox - d.minM}</strong> porque desprecia los <span class="math-font">P_D = ${fmtInt(d.PD)}</span> bloques directos (la capacidad real hasta <span class="math-font">M = ${d.minM}</span> es <span class="math-font">${fmtInt(d.PD + Array.from({length: d.minM}, (_, i) => Math.pow(d.PI, i + 1)).reduce((a, b) => a + b, 0))} ≥ ${fmtInt(d.nB)}</span>). Usa siempre la <strong>fórmula exacta</strong> en casos límite.
               </div>
             </div>`
               : '';
@@ -1450,7 +1466,7 @@
             <div class="font-semibold text-[#194178] dark:text-blue-300 mb-2 pr-3">Paso 3 · Nivel mínimo de indirección (<span class="math-font">mín(M)</span>)</div>
             <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
               <div class="leading-7 w-max min-w-full pr-3">Exacta: mín(M) = ⌈log_${fmtInt(d.PI)}((${fmtInt(d.nB)} - ${fmtInt(d.PD)})(${fmtInt(d.PI)} - 1) + ${fmtInt(d.PI)}) - 1⌉ = ⌈${fmtDec(d.exactLogVal, 4)}⌉ = <strong>${d.minM}</strong></div>
-              <div class="leading-7 w-max min-w-full pr-3">Aprox. (M ≥ 2): mín(M) ≈ ⌈log_${fmtInt(d.PI)}(${fmtInt(d.nB)})⌉ = ⌈${fmtDec(d.approxLogVal, 4)}⌉ = <strong>${d.minMApprox}</strong></div>
+              <div class="leading-7 w-max min-w-full pr-3">Estimación (M ≥ 2): mín(M) ≈ ⌈log_${fmtInt(d.PI)}(${fmtInt(d.nB)})⌉ = ⌈${fmtDec(d.approxLogVal, 4)}⌉ = <strong>${d.minMApprox}</strong></div>
             </div>
             ${approxDiffNote}
           </div>
@@ -1490,6 +1506,8 @@
       }
     }
 
+    state.totalStepsCount = steps.length;
+
     if (state.exerciseMode) {
       const renderedSteps = steps.map((stepHtml, idx) => {
         const stepNumber = idx + 1;
@@ -1528,8 +1546,8 @@
     const isDark = document.documentElement.classList.contains('dark');
 
     if (state.exerciseMode && !state.diagramRevealedInExercise) {
-      svg.setAttribute('width', 760);
-      svg.setAttribute('height', 165);
+      svg.setAttribute('width', '760');
+      svg.setAttribute('height', '165');
       svg.setAttribute('viewBox', '0 0 760 165');
       svg.innerHTML = `
           <rect x="10" y="10" width="740" height="145" rx="14" fill="${isDark ? '#0f172a' : '#f8fafc'}" stroke="${isDark ? '#334155' : '#cbd5e1'}" stroke-width="1.5" stroke-dasharray="6 6" />
@@ -1679,8 +1697,8 @@
     const rightTotalWidth = maxStagesInRow * stageW + (maxStagesInRow - 1) * stageGapX;
     const totalSvgWidth = firstStageX + rightTotalWidth + 24;
 
-    svg.setAttribute('width', totalSvgWidth);
-    svg.setAttribute('height', svgHeight);
+    svg.setAttribute('width', String(totalSvgWidth));
+    svg.setAttribute('height', String(svgHeight));
     svg.setAttribute('viewBox', `0 0 ${totalSvgWidth} ${svgHeight}`);
 
     let out = `
@@ -1807,7 +1825,6 @@
 
     // Filas 1..Mmax: Punteros Indirectos -> Cadena de bloques de índices -> Bloques de datos
     indirectModels.forEach((model, idx) => {
-      const m = model.m;
       const slotY = dirSlotY + (idx + 1) * rowStepY;
       const slotCenterY = slotY + slotHeight / 2;
 
@@ -2064,6 +2081,7 @@
       ta.select();
       ta.setSelectionRange(0, summary.length);
       try {
+        //noinspection JSDeprecatedSymbols
         document.execCommand('copy');
         showToast('Resultado copiado al portapapeles');
       } catch (err) {
@@ -2258,6 +2276,7 @@
               ? String(valInUnit)
               : valInUnit.toFixed(6).replace(/\.?0+$/, '');
     }
+    resetExerciseAttempt();
     recalculate();
     showToast('Tamaño máximo aplicado al fichero');
   });
@@ -2269,8 +2288,12 @@
     el.tPtrValue, el.tDiskValue, el.tDiskUnit, el.piDirectValue,
     el.pdValue, el.mMaxValue
   ].forEach(input => {
-    input.addEventListener('input', recalculate);
-    input.addEventListener('change', recalculate);
+    const onParamChange = () => {
+      resetExerciseAttempt();
+      recalculate();
+    };
+    input.addEventListener('input', onParamChange);
+    input.addEventListener('change', onParamChange);
   });
 
   // Desplegables personalizados redondeados sincronizados con los <select> nativos
@@ -2403,6 +2426,24 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
+  function resetExerciseAttempt() {
+    if (!state.exerciseMode) return;
+    state.revealedSteps = 0;
+    state.diagramRevealedInExercise = false;
+
+    ['guessNb', 'guessMinM', 'guessBind', 'guessPused'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.value = '';
+        setExerciseInputStatus(inp, 'neutral');
+      }
+    });
+    const chkEfbig = document.getElementById('chkGuessEfbig');
+    if (chkEfbig) chkEfbig.checked = false;
+    const fb = document.getElementById('exerciseFeedback');
+    if (fb) fb.classList.add('hidden');
+  }
+
   function updateExerciseControlsUI() {
     const panel = document.getElementById('exercisePanel');
     const btnMode = document.getElementById('btnExerciseMode');
@@ -2425,7 +2466,7 @@
       if (state.revealedSteps >= state.totalStepsCount) {
         btnUnlock.disabled = true;
         btnUnlock.classList.add('opacity-50', 'cursor-not-allowed');
-        btnUnlockLabel.textContent = 'Solución completa (4/4)';
+        btnUnlockLabel.textContent = `Solución completa (${state.revealedSteps}/${state.totalStepsCount})`;
       } else {
         btnUnlock.disabled = false;
         btnUnlock.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -2461,13 +2502,13 @@
     // 1. Elegir configuración del sistema (variando estilo ejercicio pequeño y estilo realista)
     const isSmallAcademic = Math.random() < 0.45;
     const blockKB = pickRandom([1, 2, 4, 8]);
-    el.tBlockValue.value = blockKB;
+    el.tBlockValue.value = String(blockKB);
     el.tBlockUnit.value = 1024;
     const tBlockBytes = blockKB * 1024;
 
-    let PD = 12;
-    let Mmax = 3;
-    let PI = 1024;
+    let PD;
+    let Mmax;
+    let PI;
 
     if (isSmallAcademic) {
       // Tipo examen con P_I pequeño (8, 10, 12, 16) para practicar M=2, M=3, M=4 o EFBIG
@@ -2475,20 +2516,20 @@
       PI = pickRandom([8, 10, 12, 16]);
       PD = pickRandom([4, 5, 6, 8]);
       Mmax = pickRandom([2, 3, 4]);
-      el.piDirectValue.value = PI;
-      el.pdValue.value = PD;
-      el.mMaxValue.value = Mmax;
+      el.piDirectValue.value = String(PI);
+      el.pdValue.value = String(PD);
+      el.mMaxValue.value = String(Mmax);
     } else {
       // Tipo realista con T_puntero o T_disco
       PD = pickRandom([10, 12]);
       Mmax = 3;
-      el.pdValue.value = PD;
-      el.mMaxValue.value = Mmax;
+      el.pdValue.value = String(PD);
+      el.mMaxValue.value = String(Mmax);
 
       if (Math.random() < 0.5) {
         setPtrMode('pointer');
         const tPtr = pickRandom([4, 8]);
-        el.tPtrValue.value = tPtr;
+        el.tPtrValue.value = String(tPtr);
         PI = Math.floor(tBlockBytes / tPtr);
       } else {
         setPtrMode('disk');
@@ -2499,8 +2540,8 @@
           { val: 2, unit: 1099511627776, label: '2 TB' }
         ];
         const chosenDisk = pickRandom(diskOpts);
-        el.tDiskValue.value = chosenDisk.val;
-        el.tDiskUnit.value = chosenDisk.unit;
+        el.tDiskValue.value = String(chosenDisk.val);
+        el.tDiskUnit.value = String(chosenDisk.unit);
         const nDiskBlocks = Math.floor((chosenDisk.val * chosenDisk.unit) / tBlockBytes);
         const bits = Math.ceil(Math.log2(nDiskBlocks));
         const tPtr = Math.ceil(bits / 8);
@@ -2510,7 +2551,7 @@
 
     // 2. Elegir nivel objetivo (0 = directo, 1..Mmax = indirecto, o un 15% de probabilidad de EFBIG)
     const forceEfbig = Math.random() < 0.15;
-    let targetNb = 1;
+    let targetNb;
 
     if (forceEfbig) {
       let maxCap = PD;
@@ -2532,7 +2573,7 @@
 
     // 3. Presentar el fichero bien como tamaño T_f (bytes/KB/MB/GB) o bien como n_B directo
     const useSizeInput = !isSmallAcademic || Math.random() < 0.5;
-    let fileStatement = '';
+    let fileStatement;
     if (useSizeInput) {
       setFileMode('size');
       // Añadir algún byte extra ocasionalmente para practicar el techo ceil(T_f / T_bloque)
@@ -2540,25 +2581,25 @@
       const totalBytes = Math.max(1, targetNb * tBlockBytes + extraBytes);
 
       if (totalBytes % 1073741824 === 0) {
-        el.tfValue.value = totalBytes / 1073741824;
+        el.tfValue.value = String(totalBytes / 1073741824);
         el.tfUnit.value = 1073741824;
         fileStatement = `un fichero de ${el.tfValue.value} GB`;
       } else if (totalBytes % 1048576 === 0) {
-        el.tfValue.value = totalBytes / 1048576;
+        el.tfValue.value = String(totalBytes / 1048576);
         el.tfUnit.value = 1048576;
         fileStatement = `un fichero de ${el.tfValue.value} MB`;
       } else if (totalBytes % 1024 === 0) {
-        el.tfValue.value = totalBytes / 1024;
+        el.tfValue.value = String(totalBytes / 1024);
         el.tfUnit.value = 1024;
         fileStatement = `un fichero de ${el.tfValue.value} KB`;
       } else {
-        el.tfValue.value = totalBytes;
+        el.tfValue.value = String(totalBytes);
         el.tfUnit.value = 1;
         fileStatement = `un fichero de ${fmtInt(totalBytes)} Bytes`;
       }
     } else {
       setFileMode('blocks');
-      el.nbDirectValue.value = targetNb;
+      el.nbDirectValue.value = String(targetNb);
       fileStatement = `un fichero que ocupa n_B = ${fmtInt(targetNb)} bloques de datos`;
     }
 
@@ -2573,13 +2614,15 @@
     showToast(`Ejercicio #${state.exerciseCount} generado · Resultados ocultos`);
   }
 
-  function unlockStepUpTo(stepNum) {
+  function unlockStepUpTo(stepNum, customToastMsg = null) {
     state.revealedSteps = Math.max(state.revealedSteps, Math.min(state.totalStepsCount, stepNum));
     if (state.revealedSteps >= state.totalStepsCount) {
       state.diagramRevealedInExercise = true;
     }
     recalculate();
-    if (state.revealedSteps >= state.totalStepsCount) {
+    if (customToastMsg) {
+      showToast(customToastMsg);
+    } else if (state.revealedSteps >= state.totalStepsCount) {
       showToast('Solución completa desbloqueada');
     } else {
       showToast(`Paso ${state.revealedSteps} de ${state.totalStepsCount} desbloqueado`);
@@ -2676,7 +2719,7 @@
       if (guessEfbig) {
         fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300', 'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800', 'flex', 'items-center', 'gap-2');
         fb.innerHTML = `${FEEDBACK_ICONS.success}<span><strong>¡Correcto!</strong> Efectivamente este fichero supera la capacidad máxima del inodo (<span class="math-font">n_B &gt; B_datos</span>) y devuelve <code class="font-mono font-bold">EFBIG</code>.</span>`;
-        unlockStepUpTo(state.totalStepsCount);
+        unlockStepUpTo(state.totalStepsCount, '¡Solución correcta!');
       } else {
         fb.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-300', 'dark:bg-red-950/50', 'dark:text-red-200', 'dark:border-red-800', 'flex', 'items-center', 'gap-2');
         fb.innerHTML = `${FEEDBACK_ICONS.error}<span><strong>Revisa la capacidad máxima:</strong> calcula <span class="math-font">n_B</span> y compáralo con <span class="math-font">B_datos_max</span> del inodo. ¿Cabe realmente el fichero?</span>`;
@@ -2719,7 +2762,7 @@
     if (allFourCorrect) {
       fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300', 'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800', 'flex', 'items-center', 'gap-2');
       fb.innerHTML = `${FEEDBACK_ICONS.success}<span><strong>¡Pleno! Todos los valores son exactos.</strong></span>`;
-      unlockStepUpTo(state.totalStepsCount);
+      unlockStepUpTo(state.totalStepsCount, '¡Solución correcta!');
     } else if (allEnteredCorrect) {
       fb.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-300', 'dark:bg-emerald-950/50', 'dark:text-emerald-200', 'dark:border-emerald-800', 'flex', 'items-center', 'gap-2');
       fb.innerHTML = `${FEEDBACK_ICONS.success}<span><strong>Bien encaminado:</strong> los campos rellenados son correctos. Completa el resto para terminar el ejercicio.</span>`;
@@ -2756,16 +2799,16 @@
             .replace(/\\approx/g, '≈')
             .replace(/\\Rightarrow/g, '⇒')
             .replace(/\\rightarrow/g, '→')
-            .replace(/\\sum_\{([^}]+)\}\^\{([^}]+)\}/g, 'Σ($1..$2)')
+            .replace(/\\sum_\{([^}]+)}\^\{([^}]+)}/g, 'Σ($1..$2)')
             .replace(/\\sum/g, 'Σ')
-            .replace(/\\log_\{([^}]+)\}/g, 'log_$1')
+            .replace(/\\log_\{([^}]+)}/g, 'log_$1')
             .replace(/\\log/g, 'log')
-            .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1 / $2)')
-            .replace(/\\text\{([^}]+)\}/g, '$1')
-            .replace(/\\mathrm\{([^}]+)\}/g, '$1')
+            .replace(/\\frac\{([^}]+)}\{([^}]+)}/g, '($1 / $2)')
+            .replace(/\\text\{([^}]+)}/g, '$1')
+            .replace(/\\mathrm\{([^}]+)}/g, '$1')
             .replace(/\\left|\\right/g, '')
-            .replace(/_\{([^}]+)\}/g, '_$1')
-            .replace(/\^\{([^}]+)\}/g, '^$1')
+            .replace(/_\{([^}]+)}/g, '_$1')
+            .replace(/\^\{([^}]+)}/g, '^$1')
             .replace(/[{}]/g, '')
             .trim();
   }
@@ -2791,7 +2834,7 @@
     safe = safe.replace(/^#{1,4}\s+(.+)$/gm, '<div class="font-bold text-[#194178] dark:text-blue-300 mt-2.5 mb-1 text-sm">$1</div>');
 
     // Listas con viñetas (- elemento o * elemento)
-    safe = safe.replace(/^[\-\*]\s+(.+)$/gm, '<div class="pl-3 relative my-0.5"><span class="absolute left-0 text-[#194178] dark:text-blue-400">•</span>$1</div>');
+    safe = safe.replace(/^[-*]\s+(.+)$/gm, '<div class="pl-3 relative my-0.5"><span class="absolute left-0 text-[#194178] dark:text-blue-400">•</span>$1</div>');
 
     // Negritas y código en línea
     safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
@@ -2838,6 +2881,19 @@
     container.appendChild(wrap);
     container.scrollTop = container.scrollHeight;
     return wrap;
+  }
+
+  async function getGeminiReply(response) {
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!replyText) {
+      throw new Error('Respuesta vacía del modelo');
+    }
+    return replyText;
   }
 
   async function callGeminiTutor(userQuestion) {
@@ -2891,20 +2947,12 @@ ${exerciseInstruction}`;
           body: JSON.stringify(payload)
         });
 
-        if (!response.ok) {
-          if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
-            await new Promise(res => setTimeout(res, delays[attempt]));
-            continue;
-          }
-          throw new Error(`HTTP ${response.status}`);
+        if (!response.ok && (response.status === 429 || response.status >= 500) && attempt < delays.length) {
+          await new Promise(res => setTimeout(res, delays[attempt]));
+          continue;
         }
 
-        const result = await response.json();
-        const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!replyText) {
-          throw new Error('Respuesta vacía del modelo');
-        }
-
+        const replyText = await getGeminiReply(response);
         aiHistory.push({ role: 'model', parts: [{ text: replyText }] });
         return replyText;
       } catch (err) {
