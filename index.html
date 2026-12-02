@@ -177,12 +177,9 @@
       position: relative;
       overflow: hidden;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                  background-color 0.2s ease,
-                  border-color 0.2s ease;
-    }
-    .btn-anim:not(:disabled):hover {
-      transform: translateY(-2px);
+      box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.2s ease,
+      border-color 0.2s ease;
     }
     .btn-anim:not(:disabled):active {
       transform: translateY(0) scale(0.97);
@@ -199,31 +196,85 @@
       transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
     }
-    .btn-shine:not(:disabled):hover::after {
-      left: 150%;
-    }
-    .group:hover .anim-wiggle {
-      animation: iconWiggle 0.55s ease-in-out;
-    }
-    .group:hover .anim-down {
-      animation: arrowBounceDown 0.5s ease-in-out;
-    }
-    .group:hover .anim-fly {
-      animation: paperPlaneFly 0.45s ease-in-out;
-    }
-    .group:hover .anim-spin-half {
-      transform: rotate(180deg);
-      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-    }
     .anim-spin-half {
       transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .group:hover .anim-pop {
-      transform: scale(1.16) rotate(-6deg);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
     .anim-pop {
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-anim:not(:disabled):hover {
+        transform: translateY(-2px);
+      }
+      .btn-shine:not(:disabled):hover::after {
+        left: 150%;
+      }
+      .group:hover .anim-wiggle {
+        animation: iconWiggle 0.55s ease-in-out;
+      }
+      .group:hover .anim-down {
+        animation: arrowBounceDown 0.5s ease-in-out;
+      }
+      .group:hover .anim-fly {
+        animation: paperPlaneFly 0.45s ease-in-out;
+      }
+      .group:hover .anim-spin-half {
+        transform: rotate(180deg);
+      }
+      .group:hover .anim-pop {
+        transform: scale(1.16) rotate(-6deg);
+      }
+    }
+
+    @keyframes soapBubbleFlow {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes orbShift {
+      0%   { filter: hue-rotate(0deg) saturate(1.35); transform: scale(1); }
+      50%  { filter: hue-rotate(180deg) saturate(1.5); transform: scale(1.18); }
+      100% { filter: hue-rotate(360deg) saturate(1.35); transform: scale(1); }
+    }
+    .toast-soap {
+      background:
+              linear-gradient(125deg,
+              rgba(255, 255, 255, 0.86) 0%,
+              rgba(240, 249, 255, 0.82) 35%,
+              rgba(253, 242, 248, 0.84) 70%,
+              rgba(255, 251, 235, 0.86) 100%) padding-box,
+              linear-gradient(120deg,
+              #ffbe0b, #ff006e, #8338ec, #3a86ff, #00f5d4, #ffbe0b) border-box;
+      background-size: 240% 240%;
+      border: 1.5px solid transparent;
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      animation: soapBubbleFlow 6s ease infinite;
+      box-shadow:
+              0 10px 30px -6px rgba(131, 56, 236, 0.25),
+              0 4px 14px -2px rgba(0, 245, 212, 0.2),
+              inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+    .dark .toast-soap {
+      background:
+              linear-gradient(125deg,
+              rgba(15, 23, 42, 0.84) 0%,
+              rgba(30, 27, 75, 0.80) 40%,
+              rgba(49, 16, 47, 0.80) 75%,
+              rgba(15, 23, 42, 0.86) 100%) padding-box,
+              linear-gradient(120deg,
+              #ffbe0b, #ff006e, #8338ec, #3a86ff, #00f5d4, #ffbe0b) border-box;
+      background-size: 240% 240%;
+      box-shadow:
+              0 12px 32px -6px rgba(255, 0, 110, 0.3),
+              0 4px 16px -2px rgba(58, 134, 255, 0.28),
+              inset 0 1px 1px rgba(255, 255, 255, 0.16);
+    }
+    .toast-orb {
+      background: conic-gradient(from 45deg, #ffbe0b, #ff006e, #8338ec, #3a86ff, #00f5d4, #ffbe0b);
+      box-shadow: 0 0 10px rgba(255, 0, 110, 0.65), 0 0 16px rgba(0, 245, 212, 0.45);
+      animation: orbShift 3.5s linear infinite;
     }
   </style>
 </head>
@@ -240,7 +291,7 @@
 
 <!-- CABECERA ACADÉMICA -->
 <header class="w-full min-w-0 bg-[#194178] text-white shadow-md border-b border-blue-900">
-  <div class="max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+  <div class="max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
     <div class="min-w-0">
       <div class="flex items-center gap-2 text-blue-200 text-[11px] sm:text-xs font-semibold uppercase tracking-wider mb-1">
         <span>Sistemas Operativos · Tema 4: Sistemas de Ficheros</span>
@@ -253,7 +304,7 @@
       </p>
     </div>
 
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 w-full sm:w-auto shrink-0">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-end gap-2 w-full lg:w-auto shrink-0">
       <button id="btnExerciseMode" type="button" class="group btn-anim btn-shine w-full sm:w-auto h-10 sm:h-9 justify-center px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 hover:shadow-md hover:shadow-amber-500/25 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
         <svg class="w-4 h-4 shrink-0 anim-wiggle" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
         <span id="btnExerciseModeLabel">Modo Ejercicio</span>
@@ -261,11 +312,11 @@
       <div class="flex items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto">
         <button id="btnCopySummary" type="button" class="group btn-anim flex-auto sm:flex-initial h-10 sm:h-9 justify-center px-2.5 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 hover:border-white/40 hover:shadow-md text-white text-xs sm:text-sm font-medium border border-white/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
           <svg class="w-4 h-4 shrink-0 anim-pop" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-          <span>Copiar<span class="hidden lg:inline"> resultado</span></span>
+          <span>Copiar<span class="hidden xl:inline"> resultado</span></span>
         </button>
         <button id="btnDownloadTxt" type="button" class="group btn-anim flex-auto sm:flex-initial h-10 sm:h-9 justify-center px-2.5 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/20 hover:border-white/40 hover:shadow-md text-white text-xs sm:text-sm font-medium border border-white/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
           <svg class="w-4 h-4 shrink-0 anim-down" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-          <span>Descargar<span class="hidden lg:inline"> resultado</span></span>
+          <span>Descargar<span class="hidden xl:inline"> resultado</span></span>
         </button>
         <button id="btnTheme" type="button" aria-label="Cambiar tema día / noche" class="btn-anim relative w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 hover:border-white/40 hover:shadow-md text-white border border-white/20 cursor-pointer shrink-0">
           <svg id="iconSun" class="theme-icon sun-hidden w-4 h-4 sm:w-5 sm:h-5 absolute pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
@@ -279,10 +330,10 @@
 <!-- CONTENIDO PRINCIPAL -->
 <main class="max-w-[1920px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-1 space-y-4 sm:space-y-6">
 
-  <!-- NOTIFICACIÓN FLOTANTE (SIN ALERT) -->
-  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 z-50 hidden transform transition-all duration-200 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-center sm:justify-start gap-2">
-    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-    <span id="toastMsg">Listo</span>
+  <!-- NOTIFICACIÓN FLOTANTE IRIDISCENTE -->
+  <div id="toast" class="toast-soap fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 z-50 hidden transform transition-all duration-200 text-slate-900 dark:text-white px-4 py-3 rounded-2xl text-sm font-medium flex items-center justify-center sm:justify-start gap-2.5">
+    <span class="toast-orb w-2.5 h-2.5 rounded-full shrink-0"></span>
+    <span id="toastMsg" class="text-center sm:text-left leading-snug">Listo</span>
   </div>
 
   <!-- BARRA DE EJEMPLOS DEL PDF (PRESETS DE 1 CLIC) -->
@@ -1407,7 +1458,7 @@
 
       if (!d.isEfbig) {
         const floorsBadges = d.lastLevelFloors
-                .map(f => `<span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"><span>k = ${f.k}:</span><span>⌈${fmtInt(d.R)} / ${fmtInt(d.PI)}^${f.k}⌉</span><span>=</span><strong>${fmtInt(f.blocks)}</strong></span>`)
+                .map(f => `<span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0"><span>k = ${f.k}:</span><span>⌈${fmtInt(d.R)} / ${fmtInt(d.PI)}^${f.k}⌉</span><span>=</span><strong>${fmtInt(f.blocks)}</strong></span>`)
                 .join('');
         const prevLevelsLabel = d.minM > 1
                 ? `Niveles llenos (1..${d.minM - 1}): absorben <strong>${fmtInt(d.absorbedBlocks)}</strong> ${plural(d.absorbedBlocks, 'dato', 'datos')} y crean <strong>${fmtInt(d.prevIndexBlocks)}</strong> ${plural(d.prevIndexBlocks, 'bloque', 'bloques')} de índices`
@@ -1418,7 +1469,7 @@
               <div class="math-font text-xs space-y-2 text-slate-700 dark:text-slate-300">
                 <div class="leading-7 w-max min-w-full pr-3">${prevLevelsLabel}</div>
                 <div class="leading-7 w-max min-w-full pr-3">Resto en nivel M=${d.minM}: R = (${fmtInt(d.nB)} - ${fmtInt(d.PD)}) - ${fmtInt(d.absorbedBlocks)} = <strong>${fmtInt(d.R)} ${plural(d.R, 'bloque', 'bloques')}</strong></div>
-                <div class="flex flex-wrap items-center gap-x-2 gap-y-2 pr-3">
+                <div class="flex items-center gap-2 w-max min-w-full pr-3 whitespace-nowrap">
                   <span class="leading-7">Árbol nivel M=${d.minM}:</span>
                   ${floorsBadges}
                   <span class="leading-7">⇒ <strong>${fmtInt(d.lastLevelIndexBlocks)} ${plural(d.lastLevelIndexBlocks, 'bloque', 'bloques')}</strong> (Total B_índices = <strong>${fmtInt(d.Bindices)}</strong>)</span>
@@ -2246,7 +2297,7 @@
       btn.type = 'button';
       btn.setAttribute('aria-haspopup', 'listbox');
       btn.setAttribute('aria-expanded', 'false');
-      btn.className = `w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-left ${isMono ? 'text-sm font-mono' : 'text-xs sm:text-sm font-medium'} text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178] flex items-center`;
+      btn.className = `w-full h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 pl-2.5 pr-8 py-2.5 text-left text-sm ${isMono ? 'font-mono' : 'font-medium'} text-slate-800 dark:text-slate-100 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#194178] flex items-center`;
 
       const labelSpan = document.createElement('span');
       labelSpan.className = 'truncate block w-full';
